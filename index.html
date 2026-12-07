@@ -71,7 +71,7 @@ h2{margin:0 0 10px;font-size:16px;font-weight:600}
       <div class="f"><label for="sKho">Mã kho gửi (= Mã khách hàng)</label><input id="sKho" readonly tabindex="-1" style="background:#e3dff3;color:var(--muted)"></div>
       <div class="f"><label for="sMaKH">Mã khách hàng (riêng theo NCC đang chọn)</label><input id="sMaKH" list="dlKH" inputmode="numeric"><datalist id="dlKH"></datalist></div>
       <div class="f w2"><label for="sTenGui">Tên người gửi (tự lấy theo Mã KH, sửa được)</label><input id="sTenGui"></div>
-      <div class="f w2"><label for="sLoai">Loại hàng hoá (in tem kiện)</label><input id="sLoai" placeholder="VD: HÀNG KDN"></div>
+      <div class="f w2"><label for="sLoai">Loại hàng hoá (in tem kiện, mặc định = tên NCC)</label><input id="sLoai"></div>
     </div>
     <p class="note">Số kiện, trọng lượng, kích thước nhập theo từng bill ở Bảng đối soát. Mặc định cố định: Đối tác VC 561 · Số kiện 1 (sửa được) · HTVC 105 · De 1 · Kiểm đếm 1 · Kiện gỗ/xốp 0 · Loại chứng từ 5.</p>
   </div>
@@ -218,6 +218,7 @@ function loadSet() {
   if (P.kh) { sv.sMaKH = P.kh; sv.sTenGui = KH[P.kh]; } else if (KH[sv.sMaKH] && sv.sMaKH !== P.kh) { sv.sMaKH = ''; sv.sTenGui = ''; }
   FIELDS.forEach(k => $(k).value = sv[k] != null ? sv[k] : '');
   $('sKho').value = $('sMaKH').value.trim();
+  if (!$('sLoai').value.trim()) $('sLoai').value = P.name;  /* Loại hàng hoá mặc định = tên NCC */
 }
 FIELDS.forEach(k => $(k).addEventListener('input', () => {
   if (k === 'sMaKH') { if (KH[$(k).value.trim()]) $('sTenGui').value = KH[$(k).value.trim()]; $('sKho').value = $(k).value.trim(); }
@@ -490,7 +491,7 @@ $('bTem').addEventListener('click', () => {
   const s = set(), m = new Map(), bad = [];
   for (const g of S.groups) { if (!g.ma) { bad.push(g.diem); continue; } m.set(g.ma, (m.get(g.ma) || 0) + (toNum(g.kien) > 0 ? toNum(g.kien) : 1)); }
   if (!m.size) { say('Chưa có mã kho nào: nhập Mã kho ở bảng trước.', 'err'); return; }
-  const ws = XLSX.utils.aoa_to_sheet([['Mã kho', 'Số kiện', 'Loại hàng hoá'], ...[...m].map(([k, n]) => [k, n, s.sLoai])]);
+  const ws = XLSX.utils.aoa_to_sheet([['Mã kho', 'Số kiện', 'Loại hàng hoá'], ...[...m].map(([k, n]) => [k, n, s.sLoai || P.name])]);
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Danh sach in');
   save(`In_tem_kien_${P.name}_${stamp()}.xlsx`, xlsxBlob(wb)).then(() => { if (bad.length) say($('msg').textContent + ` · Bỏ qua ${bad.length} điểm bán chưa có mã kho.`, 'err'); });
 });
