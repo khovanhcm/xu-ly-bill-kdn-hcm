@@ -1,0 +1,23 @@
+# Xử lý data & bill Kinh Doanh Ngoài Miền HCM 2027
+
+Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file chỉ xử lý trong trình duyệt.
+
+## Cách dùng
+1. Nhập **Thông tin gửi** một lần (Mã NV gửi, SĐT, Mã kho gửi, Mã khách hàng, trọng lượng, kích thước, loại hàng hoá). Trang tự nhớ.
+2. Nạp 3 file: Excel Import (sheet "ĐMX"), file nén Partner_ManageOrder (PO), file nén Hoa_don_dien_tu (Hoá đơn).
+3. Kiểm tra bảng đối soát (Mã kho, Kho TT phát cuối, người nhận, PDF thiếu). Sửa Mã kho trực tiếp nếu cần.
+4. Tải 3 kết quả:
+   - PDF PO & Hoá đơn gộp, khổ A4.
+   - Excel tạo bill theo mẫu "Mẫu Tạo Thêm".
+   - File in tem kiện (Mã kho, Số kiện, Loại hàng hoá) → nhập vào https://khovanhcm.github.io/in-tem-kien/
+
+## Tạo bill tự động trên Logistic
+- Cài 1 lần: kéo nút "⚡ Bill KDN 2027" (mục 4 trên trang) lên thanh bookmark.
+- Mở Logistic → TransportShipping, đăng nhập → bấm bookmark → trang mở dạng khung nổi trên Logistic.
+- Nạp 3 file → "Tạo bill trên Logistic": tự Import file → Upload → đọc kết quả → bấm "Tải file PDF chứng từ".
+- `kdn-logistic.js` là script chạy trong trang Logistic (dựa trên bản của dự án Tạo Bill KD Ngoài).
+
+## Dữ liệu
+- `tuyen.json`: từ Google Sheets "TUYẾN GNNB TGDĐ-ĐMX-AK-AVA", sheet "Tuyến Tổng hợp". Dạng `{"mã kho": [tên kho, KTT phụ trách, hình thức VC, tỉnh]}`.
+- Thư viện chạy offline trong `lib/` (SheetJS 0.18.5, JSZip 3.10.1, pdf-lib 1.17.1).
+- Danh sách khách hàng (Mã KH → Tên người gửi) nằm trong biến `KH` ở `index.html`.
