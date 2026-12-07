@@ -14,7 +14,7 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 
 ## In tem kiện (trang riêng `in-tem/`)
 - Địa chỉ: https://khovanhcm.github.io/xu-ly-bill-kdn-hcm/in-tem/
-- Mỗi bill (điểm bán + PO) in số tem = số kiện (1/N … N/N). Cuối tem: mã vạch Code 128 + Mã OD (cột J sheet ĐMX) và Mã PO.
+- Mỗi bill (điểm bán + PO) in số tem = số kiện (1/N … N/N). Cuối tem: mã vạch Code 128 chứa Mã OD (cột J sheet ĐMX, không in chữ) và Mã PO.
 - Ở trang xử lý (mục 5) bấm **Mở trang in tem kiện**: danh sách bill + số kiện + PO + OD + loại hàng được gửi thẳng sang (qua link, và tự cập nhật khi cả 2 trang cùng mở trên GitHub).
 - **In ngay** (trang xử lý, mục 5): mở trang in và in luôn toàn bộ tem. Trên trang in còn có **In nhanh 1 kho (nhập tay)**: Mã kho, Số kiện, PO, OD → In ngay.
 - Chỉnh **khổ tem** (A5 ngang, A6 ngang, 150×100, 100×100, Tuỳ chỉnh) → bấm **In tất cả**. Khổ mới: thêm vào biến `PRESETS` trong `in-tem/index.html`.

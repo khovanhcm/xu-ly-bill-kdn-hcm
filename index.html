@@ -222,7 +222,7 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
         <a class="btn primary" id="bTemNow" href="https://khovanhcm.github.io/xu-ly-bill-kdn-hcm/in-tem/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">In ngay</a>
         <a class="btn" id="bTemOpen" href="https://khovanhcm.github.io/xu-ly-bill-kdn-hcm/in-tem/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" aria-disabled="true">Mở trang in tem kiện ↗</a>
       </div>
-      <p class="note" id="temNote">"In ngay": mở trang in tem và in luôn toàn bộ tem theo khổ đã chọn lần trước. "Mở trang in tem": xem trước, chỉnh khổ rồi mới in. Mỗi bill in số tem = số kiện, đánh số 1/N … N/N; cuối tem có mã vạch + Mã OD và Mã PO. Lộ trình: GNNB → tên KTT phụ trách, khác → "Nhất Tín". Ngày in = ngày máy tính.</p>
+      <p class="note" id="temNote">"In ngay": mở trang in tem và in luôn toàn bộ tem theo khổ đã chọn lần trước. "Mở trang in tem": xem trước, chỉnh khổ rồi mới in. Mỗi bill in số tem = số kiện, đánh số 1/N … N/N; cuối tem có mã vạch Mã OD (không in chữ) và Mã PO. Lộ trình: GNNB → tên KTT phụ trách, khác → "Nhất Tín". Ngày in = ngày máy tính.</p>
       <div class="scroll" id="temTbl"><p class="empty">Nạp file Excel Import để có danh sách tem.</p></div>
     </div>
     <div><div class="note" style="margin:0 0 6px">Xem trước tem (bấm 1 dòng bên trái để xem kho đó)</div><div class="pvWrap" id="pvWrap"><div class="pvScale" id="pvScale"></div></div></div>
@@ -462,7 +462,7 @@ function barSvg(t) {
   while (x < bits.length) { if (bits[x] === '1') { let w = 1; while (bits[x + w] === '1') w++; r += `<rect x="${x + q}" y="0" width="${w}" height="10"/>`; x += w; } else x++; }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 10" preserveAspectRatio="none" shape-rendering="crispEdges"><rect width="${W}" height="10" fill="#fff"/><g fill="#000">${r}</g></svg>`;
 }
-/* Tem: loại hàng · ngày · lộ trình · SỐ KIỆN · mã kho · i/N · tên kho · mã vạch + Mã OD · Mã PO */
+/* Tem: loại hàng · ngày · lộ trình · SỐ KIỆN · mã kho · i/N · tên kho · mã vạch (giá trị Mã OD, không in chữ) · Mã PO */
 function labelEl(j, i) {
   const L = document.createElement('div'); L.className = 'label';
   const g = document.createElement('div'); g.className = 'lb'; L.appendChild(g);
@@ -473,7 +473,6 @@ function labelEl(j, i) {
   const bot = document.createElement('div'); bot.className = 'c c-bot'; g.appendChild(bot);
   const odb = document.createElement('div'); odb.className = 'odb'; bot.appendChild(odb);
   const bc = document.createElement('div'); bc.className = 'bc'; bc.innerHTML = barSvg(j.od); odb.appendChild(bc);
-  mk('w odt', j.od || '', odb);
   const pob = document.createElement('div'); pob.className = 'pob'; bot.appendChild(pob);
   mk('w cap', 'MÃ PO', pob); mk('w val', j.po || '', pob);
   return L;

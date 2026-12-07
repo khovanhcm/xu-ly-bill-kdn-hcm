@@ -110,7 +110,7 @@ td button{font:inherit;border:0;background:transparent;color:var(--bad);cursor:p
       <ul>
         <li>Lần đầu: trong hộp thoại in chọn máy in, khổ giấy đúng kích thước tem, lề "Không có", bỏ tích "Đầu trang và chân trang".</li>
         <li>Tạo lối tắt Chrome → Properties → ô Target thêm vào cuối <b>--kiosk-printing</b>, mở trang bằng lối tắt đó: bấm In là in thẳng ra máy in mặc định.</li>
-        <li>Mỗi bill (điểm bán + PO) in số tem = số kiện, đánh số 1/N … N/N. Cuối tem: mã vạch (Code 128) + Mã OD, Mã PO.</li>
+        <li>Mỗi bill (điểm bán + PO) in số tem = số kiện, đánh số 1/N … N/N. Cuối tem: mã vạch Code 128 chứa Mã OD (không in chữ), Mã PO.</li>
         <li>Lộ trình: GNNB → tên KTT phụ trách, khác → "Nhất Tín" (file tuyến "Tuyến Tổng hợp").</li>
       </ul>
     </details>
@@ -239,7 +239,7 @@ function barSvg(t) {
   while (x < bits.length) { if (bits[x] === '1') { let w = 1; while (bits[x + w] === '1') w++; r += `<rect x="${x + q}" y="0" width="${w}" height="10"/>`; x += w; } else x++; }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 10" preserveAspectRatio="none" shape-rendering="crispEdges"><rect width="${W}" height="10" fill="#fff"/><g fill="#000">${r}</g></svg>`;
 }
-/* Tem: loại hàng · ngày · lộ trình · SỐ KIỆN · mã kho · i/N · tên kho · mã vạch + Mã OD · Mã PO */
+/* Tem: loại hàng · ngày · lộ trình · SỐ KIỆN · mã kho · i/N · tên kho · mã vạch (giá trị Mã OD, không in chữ) · Mã PO */
 function labelEl(j, i) {
   const L = document.createElement('div'); L.className = 'label';
   const g = document.createElement('div'); g.className = 'lb'; L.appendChild(g);
@@ -250,7 +250,6 @@ function labelEl(j, i) {
   const bot = document.createElement('div'); bot.className = 'c c-bot'; g.appendChild(bot);
   const odb = document.createElement('div'); odb.className = 'odb'; bot.appendChild(odb);
   const bc = document.createElement('div'); bc.className = 'bc'; bc.innerHTML = barSvg(j.od); odb.appendChild(bc);
-  mk('w odt', j.od || '', odb);
   const pob = document.createElement('div'); pob.className = 'pob'; bot.appendChild(pob);
   mk('w cap', 'MÃ PO', pob); mk('w val', j.po || '', pob);
   return L;
