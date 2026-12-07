@@ -19,7 +19,7 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 
 ## Đối tác (NCC)
 - Chọn NCC ở góc phải trên. Mỗi NCC có cấu hình riêng (sheet, cột Excel, tên file PDF, Mã KH mặc định) trong biến `PARTNERS` ở `index.html`; Thông tin gửi được nhớ riêng theo từng NCC.
-- Thêm NCC mới: thêm 1 mục vào `PARTNERS` theo yêu cầu trong sheet "1.DATA - YÊU CẦU".
+- Danh sách NCC lấy theo sheet "3. DANH SÁCH ĐỐI TÁC" (biến `PARTNER_LIST`). NCC chưa có yêu cầu riêng dùng cấu hình chung `BASE` (như MUTOSI); NCC có yêu cầu riêng khai báo trong `CUSTOM`.
 
 ## Dữ liệu
 - `tuyen.json`: từ Google Sheets "TUYẾN GNNB TGDĐ-ĐMX-AK-AVA", sheet "Tuyến Tổng hợp". Dạng `{"mã kho": [tên kho, KTT phụ trách, hình thức VC, tỉnh]}`.

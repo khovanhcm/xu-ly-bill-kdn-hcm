@@ -32,6 +32,7 @@ h2{margin:0 0 10px;font-size:16px;font-weight:600}
 .sub{color:var(--bg-muted);font-size:13px;margin-top:4px}
 .ptn{margin-left:auto;display:flex;flex-direction:column;gap:3px}
 .ptn label{font-size:12px;font-weight:600;color:var(--bg-muted)}
+.ptn small{font-size:12px;color:var(--bg-muted)}.ptn small.w{color:#ffd27a}
 .ptn select{font:inherit;font-size:16px;font-weight:700;min-width:200px;padding:8px 12px;border-radius:9px;border:0;background:#f7c600;color:#13306b;cursor:pointer}
 @media (max-width:700px){.ptn{margin-left:0;width:100%}.ptn select{width:100%}}
 </style>
@@ -41,7 +42,7 @@ h2{margin:0 0 10px;font-size:16px;font-weight:600}
     <h1>Xử lý data &amp; bill Kinh Doanh Ngoài Miền HCM 2027</h1>
     <div class="sub" id="dataInfo">Đang tải dữ liệu tuyến…</div>
   </div>
-  <div class="ptn"><label for="selP">Đối tác (NCC)</label><select id="selP"></select></div>
+  <div class="ptn"><label for="selP">Đối tác (NCC)</label><select id="selP"></select><small id="pCfg"></small></div>
 </header>
 
 <style>
@@ -185,10 +186,12 @@ const S = {tuyen:{}, byName:new Map(), byTail:new Map(), rows:[], groups:[], po:
 /* ---------- Thông tin gửi: nhớ trong trình duyệt ---------- */
 /* ---------- Đối tác (NCC): mỗi NCC một cấu hình theo sheet "1.DATA - YÊU CẦU". Thêm NCC = thêm 1 mục ở đây ----------
    cols: chỉ số cột (A=0) trong file Excel Import. poName/hdName: cấu trúc tên file PDF (khớp theo phần sau dấu _ cuối). */
-const PARTNERS = {
-  MUTOSI: {name:'MUTOSI', sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg:4, tinh:6, po:7, hd:10, sl:16},
-    zipPO:'Partner_ManageOrder', zipHD:'Hoa_don_dien_tu', poName:'Tên Siêu thị_PO', hdName:'Ký hiệu Hoá đơn_Số Hoá đơn', kh:'50423'}
-};
+/* Danh sách đối tác: sheet "3. DANH SÁCH ĐỐI TÁC". NCC chưa có yêu cầu riêng dùng cấu hình chung (theo MUTOSI). */
+const PARTNER_LIST = ['MUTOSI','SANAKY','TARA','SAO VIỆT','TITANI','MEGA HOME','SAKURA'];
+const BASE = {sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg:4, tinh:6, po:7, hd:10, sl:16},
+  zipPO:'Partner_ManageOrder', zipHD:'Hoa_don_dien_tu', poName:'Tên Siêu thị_PO', hdName:'Ký hiệu Hoá đơn_Số Hoá đơn', kh:'50423'};
+const CUSTOM = { MUTOSI: {} };
+const PARTNERS = Object.fromEntries(PARTNER_LIST.map(n => [n, {...BASE, ...(CUSTOM[n] || {}), name:n, own:!!CUSTOM[n]}]));
 let P = PARTNERS.MUTOSI;
 const FIELDS = ['sUsed','sSdt','sKho','sMaKH','sTenGui','sKg','sDai','sRong','sCao','sLoai'];
 const skey = () => 'kdn2027_set_' + P.name;
@@ -203,6 +206,8 @@ FIELDS.forEach(k => $(k).addEventListener('input', () => {
 }));
 function applyPartner(id) {
   P = PARTNERS[id] || PARTNERS.MUTOSI;
+  $('pCfg').textContent = P.own ? 'Cấu hình riêng của ' + P.name : 'Chưa có yêu cầu riêng: dùng cấu hình chung (như MUTOSI)';
+  $('pCfg').className = P.own ? '' : 'w';
   try { localStorage.setItem('kdn2027_partner', P.name); } catch (e) {}
   loadSet();
   const c = P.cols, L = i => String.fromCharCode(65 + i);
