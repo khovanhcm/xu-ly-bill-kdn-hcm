@@ -12,6 +12,10 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
    - Excel tạo bill theo mẫu "Mẫu Tạo Thêm".
    - File in tem kiện (Mã kho, Số kiện, Loại hàng hoá) → nhập vào https://khovanhcm.github.io/in-tem-kien/
 
+## In tem kiện
+- Mục 5 trên trang: tem A5 ngang lấy thẳng từ bảng đối soát (mỗi kho số tem = tổng số kiện, 1/N … N/N; Lộ trình GNNB → tên KTT phụ trách, khác → Nhất Tín). Bấm **In tất cả tem**.
+- In thẳng không hiện hộp thoại: mở Chrome bằng lối tắt có thêm ` --kiosk-printing`, máy in mặc định khổ A5 ngang, lề Không có.
+
 ## Tạo bill tự động trên Logistic
 - Cài 1 lần: kéo nút "⚡ Bill KDN 2027" (mục 4 trên trang) lên thanh bookmark.
 - Mở Logistic → TransportShipping, đăng nhập → bấm bookmark → trang mở dạng khung nổi trên Logistic.

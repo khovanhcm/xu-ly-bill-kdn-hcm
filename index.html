@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xử lý data & bill KDN HCM 2027</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Barlow:wght@700;800&family=Barlow+Condensed:wght@700;800&display=swap">
 <style>
 /* VOICE: công cụ kho vận, gọn, thẳng việc
    IDEA: bàn xử lý chứng từ: nhập 3 file → kiểm tra bảng → xuất 3 kết quả
@@ -169,6 +169,54 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
 </section>
 <div class="dlg" id="dlg" hidden><div><p id="dlgT"></p><div class="out"><button class="btn primary" id="dlgOk" type="button">Tạo bill</button><button class="btn" id="dlgNo" type="button">Huỷ</button></div></div></div>
 
+<style id="labelCss">
+.label,.label *{box-sizing:border-box}
+.label{width:210mm;height:148mm;overflow:hidden;padding:5mm;background:#fff;color:#000;font-family:"Barlow","Arial",sans-serif;page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.label:last-child{page-break-after:auto;break-after:auto}
+.lb{width:100%;height:100%;display:grid;grid-template-columns:68fr 32fr;grid-template-rows:13mm 15mm 1fr 21mm;border:1.2mm solid #000;border-radius:2.5mm;overflow:hidden}
+.lb .c{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:1mm 3mm;overflow:hidden;min-width:0;min-height:0}
+.lb .v{font-weight:800;line-height:1.05;flex-shrink:0;word-break:break-word;max-width:100%}
+.c-loai{grid-column:1;grid-row:1;background:#000;color:#fff;border-right:.6mm solid #fff}
+.c-ngay{grid-column:2;grid-row:1;background:#000;color:#fff}
+.c-lt{grid-column:1;grid-row:2;border-bottom:.8mm solid #000;border-right:.8mm solid #000}
+.c-skcap{grid-column:2;grid-row:2;border-bottom:.8mm solid #000;background:#e6e6e6}
+.c-ma{grid-column:1;grid-row:3;border-right:.8mm solid #000;padding:0 2mm!important}
+.c-sk{grid-column:2;grid-row:3/5;padding:0 2mm!important}
+.c-ten{grid-column:1;grid-row:4;border-top:.8mm solid #000;border-right:.8mm solid #000}
+.c-loai .v{font-size:22pt;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.c-ngay .v{font-size:20pt;letter-spacing:.03em;white-space:nowrap;font-weight:700}
+.c-lt .v{font-size:24pt;white-space:nowrap;font-weight:700}
+.c-skcap .v{font-size:16pt;white-space:nowrap;letter-spacing:.18em;font-weight:800}
+.c-ma .v,.c-sk .v{font-family:"Barlow Condensed","Arial Narrow","Arial",sans-serif;font-weight:800;white-space:nowrap;line-height:.86;letter-spacing:-.01em}
+.c-ma .v{font-size:300pt}.c-sk .v{font-size:200pt}
+.c-sk .v .tot{font-size:.5em;font-weight:700;letter-spacing:0}
+.c-ten .v{font-size:22pt;font-weight:700;line-height:1.1}
+</style>
+<style>
+.temGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start}
+@media (max-width:900px){.temGrid{grid-template-columns:minmax(0,1fr)}}
+.pvWrap{background:#8d86ad;border-radius:12px;padding:12px;overflow:hidden}
+.pvScale{transform-origin:top left}
+#printArea{display:none}
+@page{size:A5 landscape;margin:0}
+@media print{html,body{background:#fff!important}.wrap{display:none!important}#printArea{display:block!important}.label{margin:0}}
+</style>
+<section class="card">
+  <h2>5. In tem kiện (A5 ngang)</h2>
+  <div class="temGrid">
+    <div>
+      <div class="kpis" id="temKpi"></div>
+      <div class="out">
+        <button class="btn primary" id="bPrint" type="button" disabled>In tất cả tem</button>
+        <button class="btn" id="bTemHtml" type="button" disabled>Tải trang in tem (.html)</button>
+      </div>
+      <p class="note" id="temNote">Tem lấy thẳng từ Bảng đối soát: mỗi kho in số tem = tổng số kiện, đánh số 1/N … N/N. Lộ trình: GNNB → tên KTT phụ trách, khác → "Nhất Tín". Ngày in = ngày máy tính.</p>
+      <div class="scroll" id="temTbl"><p class="empty">Nạp file Excel Import để có danh sách tem.</p></div>
+    </div>
+    <div><div class="note" style="margin:0 0 6px">Xem trước tem (bấm 1 dòng bên trái để xem kho đó)</div><div class="pvWrap" id="pvWrap"><div class="pvScale" id="pvScale"></div></div></div>
+  </div>
+</section>
+
 <style>details{color:var(--bg-muted);font-size:13px}details summary{cursor:pointer;font-weight:600}details li{margin:3px 0}</style>
 <details>
   <summary>Quy tắc xử lý</summary>
@@ -185,6 +233,7 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
 </details>
 </div>
 
+<div id="printArea"></div>
 <script src="lib/xlsx.full.min.js"></script>
 <script src="lib/jszip.min.js"></script>
 <script src="lib/pdf-lib.min.js"></script>
@@ -375,9 +424,70 @@ function render() {
   if (S.po.length) K.push([mPo, 'thiếu PDF PO', mPo]); if (S.hd.length) K.push([mHd, 'thiếu PDF HĐ', mHd]);
   $('kpis').innerHTML = K.map(k => `<div class="kpi ${k[2] ? 'bad' : ''}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
   $('bXls').disabled = $('bTem').disabled = $('bFill').disabled = $('bAll').disabled = $('bTpl').disabled = false; $('bPdf').disabled = !(S.po.length || S.hd.length);
-  runReady();
+  runReady(); renderTem();
 }
 $('tbl').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; const f = e.target.dataset.f || 'ma'; S.groups[i][f] = e.target.value.trim(); render(); });
+
+/* ---------- In tem kiện: dữ liệu lấy thẳng từ bảng (giống trang in-tem-kien) ---------- */
+let temSel = 0;
+const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
+function temJobs() {
+  const m = new Map(), loai = $('sLoai').value.trim() || P.name;
+  for (const g of S.groups) { if (!g.ma) continue; const n = toNum(g.kien) > 0 ? Math.round(toNum(g.kien)) : 1;
+    const t = S.tuyen[g.ma], lt = t ? (String(t[2]).trim().toUpperCase() === 'GNNB' ? String(t[1]).replace(/^\s*\d+\s*-\s*/, '') : 'Nhất Tín') : '—';
+    const j = m.get(g.ma) || {ma:g.ma, ten:t ? t[0] : g.diem, lt, so:0, loai, bill:0}; j.so += n; j.bill++; m.set(g.ma, j); }
+  return [...m.values()];
+}
+function labelEl(j, i) {
+  const L = document.createElement('div'); L.className = 'label';
+  const g = document.createElement('div'); g.className = 'lb'; L.appendChild(g);
+  const cell = (cls, val) => { const c = document.createElement('div'); c.className = 'c ' + cls; const v = document.createElement('div'); v.className = 'v'; v.textContent = val; c.appendChild(v); g.appendChild(c); return v; };
+  cell('c-loai', j.loai || ' '); cell('c-ngay', today()); cell('c-lt', j.lt); cell('c-skcap', 'SỐ KIỆN'); cell('c-ma', j.ma);
+  const sk = cell('c-sk', ''), tot = document.createElement('span'); tot.className = 'tot'; tot.textContent = '/' + j.so; sk.append(String(i), tot);
+  cell('c-ten', j.ten); return L;
+}
+function fitAll(root) {
+  root.querySelectorAll('.v').forEach(v => {
+    const box = v.parentElement, cs = getComputedStyle(box);
+    const room = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), roomW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    let size = parseFloat(getComputedStyle(v).fontSize), n = 0;
+    while (n++ < 60 && size > 8 && (v.scrollWidth > roomW + 2 || v.offsetHeight > room - 4)) { size *= 0.93; v.style.fontSize = size + 'px'; }
+  });
+}
+function renderTem() {
+  const J = temJobs(), tot = J.reduce((a, j) => a + j.so, 0), noMa = S.groups.filter(g => !g.ma).length;
+  $('temKpi').innerHTML = [[J.length, 'kho'], [tot, 'tem in'], [noMa, 'bill chưa có mã kho', noMa]].map(k => `<div class="kpi ${k[2] ? 'bad' : ''}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
+  $('bPrint').disabled = $('bTemHtml').disabled = !J.length;
+  $('bPrint').textContent = `In tất cả tem (${tot})`;
+  $('bPrint').hidden = !onGH && !!window.claude;
+  if (!J.length) { $('temTbl').innerHTML = '<p class="empty">Chưa có kho nào có mã kho.</p>'; $('pvScale').replaceChildren(); return; }
+  if (temSel >= J.length) temSel = 0;
+  $('temTbl').innerHTML = `<table><thead><tr><th>Mã kho</th><th>Tên kho / Lộ trình</th><th>Bill</th><th>Tem</th></tr></thead><tbody>${J.map((j, i) => `<tr data-t="${i}" style="cursor:pointer;${i === temSel ? 'background:#fff' : ''}"><td><b>${esc(j.ma)}</b></td><td>${esc(j.ten)}<br><small style="color:var(--muted)">${esc(j.lt)}</small></td><td class="n">${j.bill}</td><td class="n">${j.so}</td></tr>`).join('')}</tbody></table>`;
+  preview(J[temSel]);
+}
+function preview(j) {
+  const sc = $('pvScale'); sc.replaceChildren(); const L = labelEl(j, 1); sc.appendChild(L);
+  const size = () => { L.querySelectorAll('.v').forEach(v => v.style.fontSize = ''); fitAll(L); const k = Math.min(1, ($('pvWrap').clientWidth - 24) / L.offsetWidth); sc.style.transform = `scale(${k})`; sc.style.width = L.offsetWidth + 'px'; sc.style.height = (L.offsetHeight * k) + 'px'; };
+  size(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (L.isConnected) size(); });
+}
+$('temTbl').addEventListener('click', e => { const tr = e.target.closest('tr[data-t]'); if (!tr) return; temSel = +tr.dataset.t; renderTem(); });
+$('sLoai').addEventListener('input', () => { if (S.groups.length) renderTem(); });
+function buildArea() {
+  const area = $('printArea'); area.replaceChildren();
+  for (const j of temJobs()) for (let i = 1; i <= j.so; i++) area.appendChild(labelEl(j, i));
+  area.style.display = 'block'; fitAll(area); area.style.display = ''; return area;
+}
+$('bPrint').addEventListener('click', () => { const go = () => { buildArea(); setTimeout(() => window.print(), 50); }; if (document.fonts && document.fonts.ready) document.fonts.ready.then(go, go); else go(); });
+$('bTemHtml').addEventListener('click', () => {
+  const area = buildArea(), css = $('labelCss').textContent;
+  const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>In tem kiện ${P.name} ${today()}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800&family=Barlow+Condensed:wght@700;800&display=block">
+<style>html,body{margin:0;background:#fff}${css}@page{size:A5 landscape;margin:0}</style></head><body>${area.innerHTML}
+<script>function fit(){document.querySelectorAll('.v').forEach(function(v){v.style.fontSize='';var b=v.parentElement,cs=getComputedStyle(b),r=b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),w=b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),s=parseFloat(getComputedStyle(v).fontSize),n=0;while(n++<60&&s>8&&(v.scrollWidth>w+2||v.offsetHeight>r-4)){s*=.93;v.style.fontSize=s+'px'}})}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){fit();setTimeout(function(){window.print()},300)});<\/script></body></html>`;
+  area.replaceChildren();
+  save(`In_tem_kien_${P.name}_${stamp()}.html`, new Blob([html], {type:'text/html'}));
+});
 
 /* ---------- Kiện / Trọng lượng / Kích thước: gán hàng loạt hoặc import Excel ---------- */
 const DIMF = ['kien','kg','dai','rong','cao'], DIML = {kien:'Số kiện', kg:'Trọng lượng (kg)', dai:'Chiều dài (cm)', rong:'Chiều rộng (cm)', cao:'Chiều cao (cm)'};
