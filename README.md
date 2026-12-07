@@ -17,6 +17,10 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 - Nạp 3 file → "Tạo bill trên Logistic": tự Import file → Upload → đọc kết quả → bấm "Tải file PDF chứng từ".
 - `kdn-logistic.js` là script chạy trong trang Logistic (dựa trên bản của dự án Tạo Bill KD Ngoài).
 
+## Đối tác (NCC)
+- Chọn NCC ở góc phải trên. Mỗi NCC có cấu hình riêng (sheet, cột Excel, tên file PDF, Mã KH mặc định) trong biến `PARTNERS` ở `index.html`; Thông tin gửi được nhớ riêng theo từng NCC.
+- Thêm NCC mới: thêm 1 mục vào `PARTNERS` theo yêu cầu trong sheet "1.DATA - YÊU CẦU".
+
 ## Dữ liệu
 - `tuyen.json`: từ Google Sheets "TUYẾN GNNB TGDĐ-ĐMX-AK-AVA", sheet "Tuyến Tổng hợp". Dạng `{"mã kho": [tên kho, KTT phụ trách, hình thức VC, tỉnh]}`.
 - Thư viện chạy offline trong `lib/` (SheetJS 0.18.5, JSZip 3.10.1, pdf-lib 1.17.1).
