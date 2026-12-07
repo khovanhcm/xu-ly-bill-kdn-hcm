@@ -509,15 +509,20 @@ $('bPdf').addEventListener('click', async () => {
       say(`Đang ghép PDF ${i}/${seq.length}: ${p.name}`);
       try {
         const src = await PDFDocument.load(await p.get(), {ignoreEncryption:true});
-        const emb = await out.embedPages(src.getPages());
-        for (const e of emb) {
-          const land = e.width > e.height, [W, H] = land ? [A4[1], A4[0]] : A4;
-          const sc = Math.min(W / e.width, H / e.height);
-          const pg = out.addPage([W, H]);
-          pg.drawPage(e, {x:(W - e.width * sc) / 2, y:(H - e.height * sc) / 2, width:e.width * sc, height:e.height * sc});
-          pages++;
+        /* Sao chép nguyên trang (không giải nén nội dung: tránh lỗi PDF hoá đơn có luồng nén không chuẩn), rồi thu/phóng về A4 */
+        const cp = await out.copyPages(src, src.getPageIndices());
+        for (const pg of cp) {
+          const mb = pg.getMediaBox(), rot = ((pg.getRotation().angle % 360) + 360) % 360, sw = rot % 180 !== 0;
+          const visLand = sw ? mb.height > mb.width : mb.width > mb.height;
+          const [W, H] = (visLand !== sw) ? [A4[1], A4[0]] : A4;
+          const sc = Math.min(W / mb.width, H / mb.height);
+          pg.scaleContent(sc, sc);
+          pg.translateContent((W - mb.width * sc) / 2 - mb.x * sc, (H - mb.height * sc) / 2 - mb.y * sc);
+          pg.setMediaBox(0, 0, W, H); pg.setCropBox(0, 0, W, H);
+          try { pg.node.delete(PDFLib.PDFName.of('BleedBox')); pg.node.delete(PDFLib.PDFName.of('TrimBox')); pg.node.delete(PDFLib.PDFName.of('ArtBox')); } catch (e) {}
+          out.addPage(pg); pages++;
         }
-      } catch (e) { errs.push(p.name); }
+      } catch (e) { errs.push(p.name + ' (' + (e && e.message || e) + ')'); }
     }
     if (!pages) { say('Không có trang PDF nào khớp với PO / số HĐ.', 'err'); return; }
     await save(`PO_HoaDon_${P.name}_${stamp()}.pdf`, new Blob([await out.save()], {type:'application/pdf'}));
