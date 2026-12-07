@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In tem kiện KDN HCM 2027</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
+<style>
+/* Trang in tem kiện nối thẳng với trang "Xử lý data & bill KDN HCM 2027": nhận danh sách kho/số kiện, chỉnh kích thước tem, bấm In. */
+@font-face{font-family:'Barlow';font-weight:700;font-display:block;src:url(fonts/barlow-vietnamese-700-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Barlow';font-weight:700;font-display:block;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Barlow';font-weight:800;font-display:block;src:url(fonts/barlow-vietnamese-800-normal.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Barlow';font-weight:800;font-display:block;src:url(fonts/barlow-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:block;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:block;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format('woff2')}
+:root{--bg:#12074f;--bg-ink:#fff;--bg-muted:#c9c2ee;--panel:#dbd6ef;--panel2:#eeebf8;--line:#c3bbe0;--ink:#17132e;--muted:#5a5478;--accent:#22105f;--ok:#137a43;--bad:#c0262d;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Lexend",system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1320px;margin:0 auto;padding:12px 16px 40px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:16px}
+h1{margin:0;font-size:clamp(22px,3vw,28px);font-weight:600;line-height:1.15;color:var(--bg-ink)}
+h2{margin:0 0 10px;font-size:16px;font-weight:600}
+.btn{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.big{font-size:17px;padding:12px 22px}
+.btn:disabled{opacity:.45;cursor:not-allowed}.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #7b5cff;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo img{height:44px;width:auto;display:block;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.sub{color:var(--bg-muted);font-size:13px;margin-top:4px;display:flex;gap:6px 12px;flex-wrap:wrap}
+.pill{display:inline-flex;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:600;background:#ffd8a8;color:#7a3b00}.pill.ok{background:#b9f0cf;color:#0d5a31}
+</style>
+<header class="top">
+  <div class="logo"><img src="data:image/jpeg;base64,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" alt="Thợ Điện máy XANH"></div>
+  <div>
+    <h1>In tem kiện · KDN HCM 2027</h1>
+    <div class="sub"><span class="pill" id="srcPill">Chưa có dữ liệu</span><span id="dataInfo">Đang tải dữ liệu tuyến…</span><span>Ngày in: <b id="today"></b></span></div>
+  </div>
+</header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(320px,440px) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.fs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px}
+.fs .w3{grid-column:1/-1}
+.f{display:flex;flex-direction:column;gap:3px}
+.f label{font-size:12px;font-weight:600;color:var(--muted)}
+.f input,.f select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%}
+.f input:disabled{opacity:.6}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.msg{font-size:13px;min-height:20px;margin-top:8px;color:var(--muted)}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:13px;background:var(--panel2);border-radius:10px;overflow:hidden;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n{text-align:right}
+td input{font:inherit;font-size:15px;width:64px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;text-align:right}
+tr.sel{background:#fff}
+td button{font:inherit;border:0;background:transparent;color:var(--bad);cursor:pointer;font-size:13px}
+.empty{color:var(--muted);padding:12px 4px}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pvWrap{background:#8d86ad;border-radius:12px;padding:14px;overflow:hidden}
+.pvScale{transform-origin:top left}
+</style>
+<section class="grid">
+  <div class="card">
+    <h2>Kích thước tem</h2>
+    <div class="fs">
+      <div class="f w3"><label for="pz">Khổ tem</label><select id="pz"></select></div>
+      <div class="f"><label for="zw">Rộng (mm)</label><input id="zw" inputmode="decimal"></div>
+      <div class="f"><label for="zh">Cao (mm)</label><input id="zh" inputmode="decimal"></div>
+      <div class="f"><label for="zm">Lề (mm)</label><input id="zm" inputmode="decimal"></div>
+    </div>
+    <p class="note">Chọn "Tuỳ chỉnh" để nhập kích thước khác. Trang tự nhớ kích thước đã chọn. Máy in cần cài cùng khổ giấy, lề "Không có".</p>
+
+    <h2 style="margin-top:16px">Danh sách in</h2>
+    <div class="f"><label for="loai">Loại hàng hoá (dải đen trên tem)</label><input id="loai"></div>
+    <div class="sum"><span class="note" id="sumTxt" style="margin:0"></span><a class="btn" id="back" href="../">← Về trang xử lý</a></div>
+    <div id="list"><p class="empty">Chưa có dữ liệu. Ở trang xử lý, nạp file rồi bấm "Mở trang in tem kiện".</p></div>
+    <div class="btns">
+      <button class="btn primary big" id="bAll" type="button" disabled>In tất cả</button>
+      <button class="btn" id="bOne" type="button" disabled>In kho đang chọn</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+  </div>
+  <div class="card">
+    <h2 id="pvTitle">Xem trước tem</h2>
+    <div class="pvWrap" id="pvWrap"><div class="pvScale" id="pvScale"></div></div>
+    <details style="margin-top:12px;font-size:13px;color:var(--muted)">
+      <summary style="cursor:pointer;font-weight:600">In thẳng ra máy in, không hiện hộp thoại</summary>
+      <ul>
+        <li>Lần đầu: trong hộp thoại in chọn máy in, khổ giấy đúng kích thước tem, lề "Không có", bỏ tích "Đầu trang và chân trang".</li>
+        <li>Tạo lối tắt Chrome → Properties → ô Target thêm vào cuối <b>--kiosk-printing</b>, mở trang bằng lối tắt đó: bấm In là in thẳng ra máy in mặc định.</li>
+        <li>Lộ trình: GNNB → tên KTT phụ trách, khác → "Nhất Tín" (file tuyến "Tuyến Tổng hợp").</li>
+      </ul>
+    </details>
+  </div>
+</section>
+</div>
+
+<style id="labelCss">
+.label,.label *{box-sizing:border-box}
+.label{width:var(--w,210mm);height:var(--h,148mm);padding:var(--m,5mm);background:#fff;color:#000;font-family:"Barlow","Arial",sans-serif;overflow:hidden;page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.label:last-child{page-break-after:auto;break-after:auto}
+.lb{width:100%;height:100%;display:grid;grid-template-columns:68fr 32fr;grid-template-rows:13fr 15fr 89fr 21fr;border:calc(1.2mm*var(--k,1)) solid #000;border-radius:calc(2.5mm*var(--k,1));overflow:hidden}
+.lb .c{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 calc(3mm*var(--k,1));overflow:hidden;min-width:0;min-height:0}
+.lb .v{font-weight:800;line-height:1.05;flex-shrink:0;word-break:break-word;max-width:100%;white-space:nowrap}
+.c-loai{grid-column:1;grid-row:1;background:#000;color:#fff;border-right:calc(.6mm*var(--k,1)) solid #fff}
+.c-ngay{grid-column:2;grid-row:1;background:#000;color:#fff}
+.c-lt{grid-column:1;grid-row:2;border-bottom:calc(.8mm*var(--k,1)) solid #000;border-right:calc(.8mm*var(--k,1)) solid #000}
+.c-skcap{grid-column:2;grid-row:2;border-bottom:calc(.8mm*var(--k,1)) solid #000;background:#e6e6e6}
+.c-ma{grid-column:1;grid-row:3;border-right:calc(.8mm*var(--k,1)) solid #000}
+.c-sk{grid-column:2;grid-row:3/5}
+.c-ten{grid-column:1;grid-row:4;border-top:calc(.8mm*var(--k,1)) solid #000;border-right:calc(.8mm*var(--k,1)) solid #000}
+.c-loai .v{text-transform:uppercase;letter-spacing:.05em}
+.c-ngay .v,.c-lt .v,.c-ten .v{font-weight:700}
+.c-skcap .v{letter-spacing:.18em}
+.c-ten .v{white-space:normal;line-height:1.1}
+.c-ma .v,.c-sk .v{font-family:"Barlow Condensed","Arial Narrow","Arial",sans-serif;line-height:.86;letter-spacing:-.01em}
+.c-sk .v .tot{font-size:.5em;font-weight:700;letter-spacing:0}
+#printArea{display:none}
+@media print{html,body{background:#fff!important;margin:0}.wrap{display:none!important}#printArea{display:block!important}}
+</style>
+<style id="pageCss">@page{size:210mm 148mm;margin:0}</style>
+<div id="printArea" aria-hidden="true"></div>
+
+<script>
+{
+/* Khổ tem: bổ sung kích thước mới ở đây (mm). */
+const PRESETS = [
+  {id:'a5n', name:'A5 ngang (210 × 148)', w:210, h:148, m:5},
+  {id:'a6n', name:'A6 ngang (148 × 105)', w:148, h:105, m:4},
+  {id:'150x100', name:'Tem nhiệt 150 × 100', w:150, h:100, m:3},
+  {id:'100x100', name:'Tem nhiệt 100 × 100', w:100, h:100, m:3},
+  {id:'custom', name:'Tuỳ chỉnh…'}
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say = (t, c) => { $('msg').textContent = t; $('msg').className = 'msg ' + (c || ''); };
+const store = {get:(k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
+$('today').textContent = today();
+const S = {tuyen:{}, data:null, sel:0};
+
+/* ---------- Kích thước ---------- */
+$('pz').innerHTML = PRESETS.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+let size = store.get('kdn2027_temsize', {id:'a5n', w:210, h:148, m:5});
+function applySize(fromPreset) {
+  const p = PRESETS.find(x => x.id === $('pz').value) || PRESETS[0], cus = p.id === 'custom';
+  if (fromPreset && !cus) { $('zw').value = p.w; $('zh').value = p.h; $('zm').value = p.m; }
+  ['zw','zh'].forEach(id => $(id).disabled = !cus);
+  const w = +$('zw').value || 210, h = +$('zh').value || 148, m = $('zm').value === '' ? 3 : +$('zm').value;
+  size = {id:p.id, w, h, m}; store.set('kdn2027_temsize', size);
+  const r = document.documentElement.style;
+  r.setProperty('--w', w + 'mm'); r.setProperty('--h', h + 'mm'); r.setProperty('--m', m + 'mm'); r.setProperty('--k', Math.max(.4, Math.min(w, h) / 148).toFixed(3));
+  $('pageCss').textContent = `@page{size:${w}mm ${h}mm;margin:0}`;
+  render();
+}
+$('pz').value = PRESETS.some(p => p.id === size.id) ? size.id : 'a5n'; $('zw').value = size.w; $('zh').value = size.h; $('zm').value = size.m;
+$('pz').addEventListener('change', () => applySize(true));
+['zw','zh','zm'].forEach(id => $(id).addEventListener('input', () => applySize(false)));
+
+/* ---------- Nhận dữ liệu từ trang xử lý: link #d=… (mọi nơi) hoặc localStorage (cùng trang GitHub) ---------- */
+function fromHash() {
+  const m = location.hash.match(/^#d=(.+)$/); if (!m) return null;
+  try { const b = m[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch (e) { say('Link dữ liệu bị lỗi, mở lại từ trang xử lý.', 'err'); return null; }
+}
+function load() {
+  const h = fromHash(), ls = store.get('kdn2027_tem', null);
+  const d = h && (!ls || (h.t || 0) >= (ls.t || 0)) ? h : ls;
+  if (!d || !Array.isArray(d.j)) return;
+  S.data = {n:d.n || '', t:d.t || Date.now(), j:d.j.map(x => ({ma:String(x[0]), so:Math.max(1, Math.round(+x[1] || 1)), ten:x[2] || ''}))};
+  $('loai').value = store.get('kdn2027_temloai_' + S.data.n, null) || d.l || S.data.n;
+  if (h) store.set('kdn2027_tem', d);
+  const when = new Date(S.data.t);
+  $('srcPill').textContent = `${S.data.n || 'Dữ liệu'} · ${S.data.j.length} kho · nhận lúc ${when.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'})} ${when.toLocaleDateString('vi-VN')}`;
+  $('srcPill').className = 'pill ok';
+  S.sel = 0; render();
+}
+window.addEventListener('storage', e => { if (e.key === 'kdn2027_tem') { history.replaceState(null, '', location.pathname); load(); say('Đã nhận dữ liệu mới từ trang xử lý.', 'ok'); } });
+window.addEventListener('hashchange', load);
+
+fetch('../tuyen.json').then(r => r.json()).then(d => { S.tuyen = d; $('dataInfo').textContent = 'Dữ liệu tuyến: ' + Object.keys(d).length.toLocaleString('vi-VN') + ' mã kho'; render(); })
+  .catch(() => { $('dataInfo').textContent = 'Không tải được dữ liệu tuyến: Tên kho / Lộ trình sẽ trống.'; });
+
+function job(x) {
+  const t = S.tuyen[x.ma];
+  return {ma:x.ma, so:x.so, loai:$('loai').value.trim(), ten:t ? t[0] : (x.ten || '—'),
+    lt:t ? (String(t[2]).trim().toUpperCase() === 'GNNB' ? String(t[1]).replace(/^\s*\d+\s*-\s*/, '') : 'Nhất Tín') : '—'};
+}
+$('loai').addEventListener('input', () => { if (S.data) store.set('kdn2027_temloai_' + S.data.n, $('loai').value); render(); });
+
+/* ---------- Tem ---------- */
+function labelEl(j, i) {
+  const L = document.createElement('div'); L.className = 'label';
+  const g = document.createElement('div'); g.className = 'lb'; L.appendChild(g);
+  const cell = (cls, val) => { const c = document.createElement('div'); c.className = 'c ' + cls; const v = document.createElement('div'); v.className = 'v'; v.textContent = val; c.appendChild(v); g.appendChild(c); return v; };
+  cell('c-loai', j.loai || ' '); cell('c-ngay', today()); cell('c-lt', j.lt); cell('c-skcap', 'SỐ KIỆN'); cell('c-ma', j.ma);
+  const sk = cell('c-sk', ''), tot = document.createElement('span'); tot.className = 'tot'; tot.textContent = '/' + j.so; sk.append(String(i), tot);
+  cell('c-ten', j.ten); return L;
+}
+/* Chữ to tối đa theo ô: bắt đầu từ cỡ theo chiều cao ô rồi thu nhỏ đến khi vừa (đúng cho mọi kích thước tem) */
+const START = {'c-loai':.62, 'c-ngay':.6, 'c-lt':.6, 'c-skcap':.45, 'c-ma':1.12, 'c-sk':.62, 'c-ten':.55};
+function fitAll(root) {
+  root.querySelectorAll('.v').forEach(v => {
+    const box = v.parentElement, cs = getComputedStyle(box), cls = box.classList[1];
+    const room = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), roomW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    let s = Math.max(8, room * (START[cls] || .6)), n = 0; v.style.fontSize = s + 'px';
+    while (n++ < 80 && s > 6 && (v.scrollWidth > roomW + 1 || v.offsetHeight > room - 2)) { s *= .94; v.style.fontSize = s + 'px'; }
+  });
+}
+function render() {
+  const J = S.data ? S.data.j.map(job) : [];
+  if (!J.length) { $('bAll').disabled = $('bOne').disabled = true; $('sumTxt').textContent = ''; $('pvScale').replaceChildren(); return; }
+  if (S.sel >= J.length) S.sel = 0;
+  const tot = J.reduce((a, j) => a + j.so, 0);
+  $('sumTxt').textContent = `${J.length} kho · ${tot} tem · khổ ${size.w} × ${size.h} mm`;
+  $('bAll').disabled = $('bOne').disabled = false; $('bAll').textContent = `In tất cả (${tot} tem)`;
+  $('list').innerHTML = `<table><thead><tr><th>Mã kho</th><th>Tên kho / Lộ trình</th><th class="n">Số kiện</th><th></th></tr></thead><tbody>${J.map((j, i) => `<tr data-i="${i}" class="${i === S.sel ? 'sel' : ''}" style="cursor:pointer"><td><b>${esc(j.ma)}</b></td><td>${esc(j.ten)}<br><small style="color:var(--muted)">${esc(j.lt)}</small></td><td class="n"><input data-so="${i}" value="${j.so}" inputmode="numeric" aria-label="Số kiện kho ${esc(j.ma)}"></td><td><button data-del="${i}" type="button" aria-label="Bỏ kho ${esc(j.ma)}">Bỏ</button></td></tr>`).join('')}</tbody></table>`;
+  const j = J[S.sel]; $('pvTitle').textContent = `Xem trước tem · kho ${j.ma} (1/${j.so})`;
+  const sc = $('pvScale'); sc.replaceChildren(); const L = labelEl(j, 1); sc.appendChild(L);
+  const fit = () => { fitAll(L); const k = Math.min(1, ($('pvWrap').clientWidth - 28) / L.offsetWidth); sc.style.transform = `scale(${k})`; sc.style.width = L.offsetWidth + 'px'; sc.style.height = (L.offsetHeight * k) + 'px'; };
+  fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (L.isConnected) fit(); });
+}
+$('list').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]'); if (d) { S.data.j.splice(+d.dataset.del, 1); render(); return; }
+  if (e.target.matches('input')) return;
+  const tr = e.target.closest('tr[data-i]'); if (tr) { S.sel = +tr.dataset.i; render(); }
+});
+$('list').addEventListener('change', e => { const i = e.target.dataset.so; if (i == null) return; const n = Math.round(+e.target.value); if (n >= 1 && n <= 500) S.data.j[i].so = n; render(); });
+function printJobs(J) {
+  const area = $('printArea'); area.replaceChildren();
+  J.forEach(j => { for (let i = 1; i <= j.so; i++) area.appendChild(labelEl(j, i)); });
+  const go = () => { area.style.display = 'block'; fitAll(area); area.style.display = ''; setTimeout(() => window.print(), 60); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(go, go); else go();
+  say(`Đã gửi lệnh in ${J.reduce((a, j) => a + j.so, 0)} tem (${size.w} × ${size.h} mm).`, 'ok');
+}
+$('bAll').addEventListener('click', () => printJobs(S.data.j.map(job)));
+$('bOne').addEventListener('click', () => printJobs([job(S.data.j[S.sel])]));
+window.addEventListener('resize', () => render());
+
+applySize(false); load();
+}
+</script>
+</body>
+</html>

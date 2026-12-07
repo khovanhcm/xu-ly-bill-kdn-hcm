@@ -207,10 +207,9 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
     <div>
       <div class="kpis" id="temKpi"></div>
       <div class="out">
-        <button class="btn primary" id="bPrint" type="button" disabled>In tất cả tem</button>
-        <button class="btn" id="bTemHtml" type="button" disabled>Tải trang in tem (.html)</button>
+        <a class="btn primary" id="bTemOpen" href="https://khovanhcm.github.io/xu-ly-bill-kdn-hcm/in-tem/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" aria-disabled="true">Mở trang in tem kiện ↗</a>
       </div>
-      <p class="note" id="temNote">Tem lấy thẳng từ Bảng đối soát: mỗi kho in số tem = tổng số kiện, đánh số 1/N … N/N. Lộ trình: GNNB → tên KTT phụ trách, khác → "Nhất Tín". Ngày in = ngày máy tính.</p>
+      <p class="note" id="temNote">Trang in tem nhận thẳng danh sách dưới đây (chỉnh khổ tem, bấm In). Mỗi kho in số tem = tổng số kiện, đánh số 1/N … N/N. Lộ trình: GNNB → tên KTT phụ trách, khác → "Nhất Tín". Ngày in = ngày máy tính.</p>
       <div class="scroll" id="temTbl"><p class="empty">Nạp file Excel Import để có danh sách tem.</p></div>
     </div>
     <div><div class="note" style="margin:0 0 6px">Xem trước tem (bấm 1 dòng bên trái để xem kho đó)</div><div class="pvWrap" id="pvWrap"><div class="pvScale" id="pvScale"></div></div></div>
@@ -457,9 +456,7 @@ function fitAll(root) {
 function renderTem() {
   const J = temJobs(), tot = J.reduce((a, j) => a + j.so, 0), noMa = S.groups.filter(g => !g.ma).length;
   $('temKpi').innerHTML = [[J.length, 'kho'], [tot, 'tem in'], [noMa, 'bill chưa có mã kho', noMa]].map(k => `<div class="kpi ${k[2] ? 'bad' : ''}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
-  $('bPrint').disabled = $('bTemHtml').disabled = !J.length;
-  $('bPrint').textContent = `In tất cả tem (${tot})`;
-  $('bPrint').hidden = !onGH && !!window.claude;
+  temLink(J);
   if (!J.length) { $('temTbl').innerHTML = '<p class="empty">Chưa có kho nào có mã kho.</p>'; $('pvScale').replaceChildren(); return; }
   if (temSel >= J.length) temSel = 0;
   $('temTbl').innerHTML = `<table><thead><tr><th>Mã kho</th><th>Tên kho / Lộ trình</th><th>Bill</th><th>Tem</th></tr></thead><tbody>${J.map((j, i) => `<tr data-t="${i}" style="cursor:pointer;${i === temSel ? 'background:#fff' : ''}"><td><b>${esc(j.ma)}</b></td><td>${esc(j.ten)}<br><small style="color:var(--muted)">${esc(j.lt)}</small></td><td class="n">${j.bill}</td><td class="n">${j.so}</td></tr>`).join('')}</tbody></table>`;
@@ -472,22 +469,17 @@ function preview(j) {
 }
 $('temTbl').addEventListener('click', e => { const tr = e.target.closest('tr[data-t]'); if (!tr) return; temSel = +tr.dataset.t; renderTem(); });
 $('sLoai').addEventListener('input', () => { if (S.groups.length) renderTem(); });
-function buildArea() {
-  const area = $('printArea'); area.replaceChildren();
-  for (const j of temJobs()) for (let i = 1; i <= j.so; i++) area.appendChild(labelEl(j, i));
-  area.style.display = 'block'; fitAll(area); area.style.display = ''; return area;
+/* Gửi danh sách sang trang in tem: link #d=… (chạy cả từ trang ghim) + localStorage (cùng trang GitHub, tự cập nhật khi trang in đang mở) */
+const TEM_URL = 'https://khovanhcm.github.io/xu-ly-bill-kdn-hcm/in-tem/';
+function temLink(J) {
+  const a = $('bTemOpen');
+  if (!J.length) { a.href = TEM_URL; a.setAttribute('aria-disabled', 'true'); a.style.opacity = .45; a.style.pointerEvents = 'none'; return; }
+  const d = {n:P.name, l:$('sLoai').value.trim() || P.name, t:Date.now(), j:J.map(j => S.tuyen[j.ma] ? [j.ma, j.so] : [j.ma, j.so, j.ten])};
+  const b = btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  a.href = TEM_URL + '#d=' + b; a.removeAttribute('aria-disabled'); a.style.opacity = ''; a.style.pointerEvents = '';
+  a.textContent = `Mở trang in tem kiện (${J.reduce((x, j) => x + j.so, 0)} tem) ↗`;
+  try { localStorage.setItem('kdn2027_tem', JSON.stringify(d)); } catch (e) {}
 }
-$('bPrint').addEventListener('click', () => { const go = () => { buildArea(); setTimeout(() => window.print(), 50); }; if (document.fonts && document.fonts.ready) document.fonts.ready.then(go, go); else go(); });
-$('bTemHtml').addEventListener('click', () => {
-  const area = buildArea(), css = $('labelCss').textContent;
-  const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>In tem kiện ${P.name} ${today()}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800&family=Barlow+Condensed:wght@700;800&display=block">
-<style>html,body{margin:0;background:#fff}${css}@page{size:A5 landscape;margin:0}</style></head><body>${area.innerHTML}
-<script>function fit(){document.querySelectorAll('.v').forEach(function(v){v.style.fontSize='';var b=v.parentElement,cs=getComputedStyle(b),r=b.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),w=b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),s=parseFloat(getComputedStyle(v).fontSize),n=0;while(n++<60&&s>8&&(v.scrollWidth>w+2||v.offsetHeight>r-4)){s*=.93;v.style.fontSize=s+'px'}})}
-(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){fit();setTimeout(function(){window.print()},300)});<\/script></body></html>`;
-  area.replaceChildren();
-  save(`In_tem_kien_${P.name}_${stamp()}.html`, new Blob([html], {type:'text/html'}));
-});
 
 /* ---------- Kiện / Trọng lượng / Kích thước: gán hàng loạt hoặc import Excel ---------- */
 const DIMF = ['kien','kg','dai','rong','cao'], DIML = {kien:'Số kiện', kg:'Trọng lượng (kg)', dai:'Chiều dài (cm)', rong:'Chiều rộng (cm)', cao:'Chiều cao (cm)'};
