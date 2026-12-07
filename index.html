@@ -69,15 +69,11 @@ h2{margin:0 0 10px;font-size:16px;font-weight:600}
       <div class="f"><label for="sUsed">Mã NV gửi (USED gửi, người ngoài nhập 0)</label><input id="sUsed" inputmode="numeric"></div>
       <div class="f"><label for="sSdt">SĐT nhân viên gửi</label><input id="sSdt" inputmode="tel"></div>
       <div class="f"><label for="sKho">Mã kho gửi</label><input id="sKho" inputmode="numeric"></div>
-      <div class="f"><label for="sMaKH">Mã khách hàng</label><input id="sMaKH" list="dlKH" inputmode="numeric"><datalist id="dlKH"></datalist></div>
+      <div class="f"><label for="sMaKH">Mã khách hàng (riêng theo NCC đang chọn)</label><input id="sMaKH" list="dlKH" inputmode="numeric"><datalist id="dlKH"></datalist></div>
       <div class="f w2"><label for="sTenGui">Tên người gửi (tự lấy theo Mã KH, sửa được)</label><input id="sTenGui"></div>
-      <div class="f"><label for="sKg">Trọng lượng (kg)</label><input id="sKg" inputmode="decimal"></div>
-      <div class="f"><label for="sDai">Chiều dài (cm)</label><input id="sDai" inputmode="decimal"></div>
-      <div class="f"><label for="sRong">Chiều rộng (cm)</label><input id="sRong" inputmode="decimal"></div>
-      <div class="f"><label for="sCao">Chiều cao (cm)</label><input id="sCao" inputmode="decimal"></div>
       <div class="f w2"><label for="sLoai">Loại hàng hoá (in tem kiện)</label><input id="sLoai" placeholder="VD: HÀNG KDN"></div>
     </div>
-    <p class="note">Mặc định cố định: Đối tác VC 561 · Số kiện 1 · HTVC 105 · De 1 · Kiểm đếm 1 · Kiện gỗ/xốp 0 · Loại chứng từ 5.</p>
+    <p class="note">Số kiện, trọng lượng, kích thước nhập theo từng bill ở Bảng đối soát. Mặc định cố định: Đối tác VC 561 · Số kiện 1 (sửa được) · HTVC 105 · De 1 · Kiểm đếm 1 · Kiện gỗ/xốp 0 · Loại chứng từ 5.</p>
   </div>
 
   <div class="card">
@@ -109,12 +105,30 @@ td input{font:inherit;font-size:14px;width:72px;padding:3px 6px;border:1px solid
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
 .tag.ok{background:#c9f1d9;color:#0d5a31}.tag.bad{background:#ffd3d6;color:#7d1218}.tag.warn{background:#ffe2bd;color:#7a3b00}
 .empty{color:var(--muted);padding:16px 4px}
+.dims{background:var(--panel2);border-radius:11px;padding:10px 12px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.dimRow{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.dimRow label:not(.btn){display:flex;flex-direction:column;font-size:12px;font-weight:600;color:var(--muted);gap:2px}
+.dimRow input{font:inherit;font-size:16px;width:110px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
 .mode{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:0 0 10px}
 .mode label{display:flex;gap:6px;align-items:center;cursor:pointer}
 </style>
 <section class="card res">
   <h2><span>Bảng đối soát</span><button class="btn" id="btnRe" type="button">Xử lý lại</button></h2>
   <div class="kpis" id="kpis"></div>
+  <div class="dims">
+    <b>Số kiện · Trọng lượng · Kích thước</b>
+    <div class="dimRow">
+      <label>Kiện<input id="bK" inputmode="numeric"></label><label>Trọng lượng (kg)<input id="bKg" inputmode="decimal"></label>
+      <label>Dài (cm)<input id="bD" inputmode="decimal"></label><label>Rộng (cm)<input id="bR" inputmode="decimal"></label><label>Cao (cm)<input id="bC" inputmode="decimal"></label>
+      <button class="btn" id="bFill" type="button" disabled>Gán cho ô trống</button><button class="btn" id="bAll" type="button" disabled>Gán cho tất cả</button>
+    </div>
+    <div class="dimRow">
+      <button class="btn" id="bTpl" type="button" disabled>Tải file mẫu (PO, Kiện, KG, D, R, C)</button>
+      <label class="btn" id="lImp">Import file Excel kiện / KG / kích thước<input type="file" id="fDim" accept=".xlsx,.xls,.csv" hidden></label>
+      <span class="msg" id="dimMsg"></span>
+    </div>
+  </div>
   <div class="mode">
     <span>Thứ tự PDF:</span>
     <label><input type="radio" name="pm" value="pair" checked> Từng đơn: PO rồi Hoá đơn</label>
@@ -165,7 +179,8 @@ td input{font:inherit;font-size:14px;width:72px;padding:3px 6px;border:1px solid
     <li>Kho TT phát cuối = cột "KTT PHỤ TRÁCH" của file tuyến theo mã kho.</li>
     <li>Ghi chú bill (cột Ghi chú SP và Nội dung ghi chú trên bill): PO: … - Số Hoá đơn: … - Tổng sản phẩm (cột Q) : … - Kho TT Phát cuối: …</li><li>Cột Chứng từ liên quan - PO = số PO (cột H).</li>
     <li id="ruleP"></li>
-    <li>File in tem: Mã kho · Số kiện (= số bill của kho) · Loại hàng hoá, nhập vào trang In tem kiện.</li>
+    <li>Kiện / Trọng lượng / Kích thước: nhập từng bill ở bảng, gán hàng loạt (ô trống hoặc tất cả), hoặc import Excel có cột PO + Số kiện / Trọng lượng / Dài / Rộng / Cao (tải file mẫu theo bảng hiện tại).</li>
+    <li>File in tem: Mã kho · Số kiện (= tổng số kiện các bill của kho) · Loại hàng hoá, nhập vào trang In tem kiện.</li>
   </ul>
 </details>
 </div>
@@ -193,7 +208,7 @@ const BASE = {sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg:4, tinh:6, po:7, hd:
 const CUSTOM = { MUTOSI: {} };
 const PARTNERS = Object.fromEntries(PARTNER_LIST.map(n => [n, {...BASE, ...(CUSTOM[n] || {}), name:n, own:!!CUSTOM[n]}]));
 let P = PARTNERS.MUTOSI;
-const FIELDS = ['sUsed','sSdt','sKho','sMaKH','sTenGui','sKg','sDai','sRong','sCao','sLoai'];
+const FIELDS = ['sUsed','sSdt','sKho','sMaKH','sTenGui','sLoai'];
 const skey = () => 'kdn2027_set_' + P.name;
 function loadSet() {
   let sv = {}; try { sv = JSON.parse(localStorage.getItem(skey()) || localStorage.getItem('kdn2027_set') || '{}'); } catch (e) {}
@@ -320,11 +335,10 @@ function build() {
     if (r.hd && !g.hd.includes(r.hd)) g.hd.push(r.hd);
     g.sl += r.sl; if (!g.lh && r.lh) g.lh = r.lh;
   }
-  const old = new Map(S.groups.map(g => [g.diem + '|' + g.po, g.ma]));
+  const old = new Map(S.groups.map(g => [g.diem + '|' + g.po, g]));
   S.groups = [...map.values()].map(g => {
-    const c = splitContact(g.lh);
-    const ma = old.get(g.diem + '|' + g.po) || findKho(g.diem);
-    return {...g, ten:c.ten, sdt:c.sdt, ma};
+    const c = splitContact(g.lh), o = old.get(g.diem + '|' + g.po) || {};
+    return {...g, ten:c.ten, sdt:c.sdt, ma:o.ma || findKho(g.diem), kien:o.kien || '1', kg:o.kg || '', dai:o.dai || '', rong:o.rong || '', cao:o.cao || ''};
   });
   render();
 }
@@ -345,17 +359,63 @@ function render() {
     return `<tr><td class="n">${i + 1}</td><td>${esc(g.diem)}<br><small style="color:var(--muted)">${esc(g.chuoi)} · ${esc(g.tinh)} · ${esc(g.tg)}</small></td>
       <td><input data-i="${i}" value="${esc(g.ma)}" aria-label="Mã kho dòng ${i + 1}"></td><td>${k ? esc(k) : '<span class="tag bad">không có tuyến</span>'}</td>
       <td>${esc(g.po)}</td><td>${esc(g.hd.join(', '))}</td><td class="n">${g.sl.toLocaleString('vi-VN')}</td>
-      <td>${esc(g.ten) || '<span class="tag bad">trống</span>'}<br><small>${esc(g.sdt) || '<span class="tag bad">không có SĐT</span>'}</small></td><td>${tagP}</td><td>${tagH}</td></tr>`;
+      <td>${esc(g.ten) || '<span class="tag bad">trống</span>'}<br><small>${esc(g.sdt) || '<span class="tag bad">không có SĐT</span>'}</small></td>
+      ${DIMF.map(f => `<td><input class="s${g[f] === '' ? ' miss' : ''}" data-i="${i}" data-f="${f}" value="${esc(g[f])}" inputmode="decimal" aria-label="${DIML[f]} dòng ${i + 1}"></td>`).join('')}
+      <td>${tagP}</td><td>${tagH}</td></tr>`;
   }).join('');
-  $('tbl').innerHTML = `<table><thead><tr><th>#</th><th>Điểm bán</th><th>Mã kho</th><th>Kho TT phát cuối</th><th>PO</th><th>Số HĐ</th><th>SL</th><th>Người nhận</th><th>PDF PO</th><th>PDF HĐ</th></tr></thead><tbody>${body}</tbody></table>`;
+  $('tbl').innerHTML = `<table><thead><tr><th>#</th><th>Điểm bán</th><th>Mã kho</th><th>Kho TT phát cuối</th><th>PO</th><th>Số HĐ</th><th>SL</th><th>Người nhận</th><th>Kiện</th><th>KG</th><th>Dài</th><th>Rộng</th><th>Cao</th><th>PDF PO</th><th>PDF HĐ</th></tr></thead><tbody>${body}</tbody></table>`;
   const sl = G.reduce((a, g) => a + g.sl, 0);
   const K = [[G.length, 'bill (điểm bán + PO)'], [sl.toLocaleString('vi-VN'), 'tổng sản phẩm'], [mKho, 'thiếu Kho TT', mKho], [mPh, 'thiếu tên/SĐT nhận', mPh]];
+  const mDim = G.filter(g => DIMF.some(f => g[f] === '')).length; K.push([mDim, 'thiếu kiện/KG/kích thước', mDim]);
   if (S.po.length) K.push([mPo, 'thiếu PDF PO', mPo]); if (S.hd.length) K.push([mHd, 'thiếu PDF HĐ', mHd]);
   $('kpis').innerHTML = K.map(k => `<div class="kpi ${k[2] ? 'bad' : ''}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
-  $('bXls').disabled = $('bTem').disabled = false; $('bPdf').disabled = !(S.po.length || S.hd.length);
+  $('bXls').disabled = $('bTem').disabled = $('bFill').disabled = $('bAll').disabled = $('bTpl').disabled = false; $('bPdf').disabled = !(S.po.length || S.hd.length);
   runReady();
 }
-$('tbl').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; S.groups[i].ma = e.target.value.trim(); render(); });
+$('tbl').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; const f = e.target.dataset.f || 'ma'; S.groups[i][f] = e.target.value.trim(); render(); });
+
+/* ---------- Kiện / Trọng lượng / Kích thước: gán hàng loạt hoặc import Excel ---------- */
+const DIMF = ['kien','kg','dai','rong','cao'], DIML = {kien:'Số kiện', kg:'Trọng lượng (kg)', dai:'Chiều dài (cm)', rong:'Chiều rộng (cm)', cao:'Chiều cao (cm)'};
+const BULK = {kien:'bK', kg:'bKg', dai:'bD', rong:'bR', cao:'bC'};
+const dimSay = (t, c) => { $('dimMsg').textContent = t; $('dimMsg').className = 'msg ' + (c || ''); };
+function bulk(all) {
+  const v = Object.fromEntries(DIMF.map(f => [f, $(BULK[f]).value.trim()])), bad = DIMF.filter(f => v[f] && isNaN(toNum(v[f])));
+  if (bad.length) { dimSay('Giá trị không phải số: ' + bad.map(f => DIML[f]).join(', '), 'err'); return; }
+  if (!DIMF.some(f => v[f])) { dimSay('Nhập ít nhất 1 giá trị để gán.', 'err'); return; }
+  let n = 0; for (const g of S.groups) for (const f of DIMF) if (v[f] && (all || g[f] === '')) { g[f] = v[f]; n++; }
+  dimSay(`Đã gán ${n} ô${all ? ' (tất cả bill)' : ' (ô trống)'}.`, 'ok'); render();
+}
+$('bFill').addEventListener('click', () => bulk(false));
+$('bAll').addEventListener('click', () => { if (S.groups.length) bulk(true); });
+$('bTpl').addEventListener('click', () => {
+  const ws = XLSX.utils.aoa_to_sheet([['PO', 'Điểm bán', 'Số kiện', 'Trọng lượng (kg)', 'Chiều dài (cm)', 'Chiều rộng (cm)', 'Chiều cao (cm)'], ...S.groups.map(g => [g.po, g.diem, ...DIMF.map(f => numOr(g[f]))])]);
+  ws['!cols'] = [{wch:20}, {wch:40}, {wch:9}, {wch:16}, {wch:14}, {wch:14}, {wch:14}];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Kien_KG_KichThuoc');
+  save(`Mau_Kien_KG_${P.name}_${stamp()}.xlsx`, xlsxBlob(wb));
+});
+$('fDim').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  if (!S.groups.length) { dimSay('Nạp file Excel Import trước, rồi mới import kiện/KG.', 'err'); return; }
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), {type:'array'});
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:false, defval:''});
+    const hi = aoa.findIndex(r => r.some(c => /\bpo\b/.test(norm(c)))); if (hi < 0) throw new Error('không thấy cột PO');
+    const h = aoa[hi].map(norm), col = re => h.findIndex(x => re.test(x));
+    const ci = {po:col(/\bpo\b/), diem:col(/diem ban|sieu thi|ten shop|kho nhan/), kien:col(/kien/), kg:col(/trong luong|\bkg\b/), dai:col(/\bdai\b/), rong:col(/\brong\b/), cao:col(/\bcao\b/)};
+    if (DIMF.every(f => ci[f] < 0)) throw new Error('không thấy cột Số kiện / Trọng lượng / Dài / Rộng / Cao');
+    let hit = 0, cells = 0; const miss = [];
+    for (const r of aoa.slice(hi + 1)) {
+      const po = an(r[ci.po]); if (!po) continue;
+      let gs = S.groups.filter(g => an(g.po) === po);
+      if (gs.length > 1 && ci.diem >= 0 && String(r[ci.diem]).trim()) { const d = norm(r[ci.diem]); const g2 = gs.filter(g => norm(g.diem) === d); if (g2.length) gs = g2; }
+      if (!gs.length) { miss.push(String(r[ci.po]).trim()); continue; }
+      hit++;
+      for (const g of gs) for (const f of DIMF) if (ci[f] >= 0) { const v = String(r[ci[f]] ?? '').trim(); if (v !== '' && !isNaN(toNum(v))) { g[f] = v; cells++; } }
+    }
+    dimSay(`Đã import ${hit} dòng, cập nhật ${cells} ô.` + (miss.length ? ` Không có trong bảng ${miss.length} PO: ${miss.slice(0, 5).join(', ')}${miss.length > 5 ? '…' : ''}` : ''), miss.length ? 'err' : 'ok');
+    render();
+  } catch (er) { dimSay('Không đọc được file: ' + (er && er.message || er), 'err'); }
+});
 
 /* ---------- Xuất file ---------- */
 let DL = null; const dlReady = (window.claude && claude.use) ? claude.use('downloads').then(d => DL = d).catch(() => null) : Promise.resolve(null);
@@ -372,7 +432,9 @@ function makeBill() {
   const s = set(), miss = [];
   if (!s.sUsed) miss.push('Mã NV gửi'); if (!s.sKho) miss.push('Mã kho gửi'); if (!s.sMaKH) miss.push('Mã khách hàng');
   if (miss.length) { say('Nhập thêm: ' + miss.join(', ') + ' (ô Thông tin gửi).', 'err'); return null; }
-  const rows = S.groups.map(g => { const n = note(g); return [numOr(s.sUsed), s.sSdt, numOr(s.sKho), 561, g.diem, '', '', g.ten, g.sdt, 1, numOr(s.sKg), numOr(s.sDai), numOr(s.sRong), numOr(s.sCao), 105, 1, n, 1, 0, n, 5, numOr(s.sMaKH), s.sTenGui, '', '', g.po]; });
+  const thieu = S.groups.filter(g => DIMF.some(f => g[f] === '' || isNaN(toNum(g[f]))));
+  if (thieu.length) { say(`Còn ${thieu.length} bill thiếu hoặc sai Số kiện / Trọng lượng / Kích thước (ô viền đỏ). Gán hoặc import ở mục "Số kiện · Trọng lượng · Kích thước".`, 'err'); return null; }
+  const rows = S.groups.map(g => { const n = note(g); return [numOr(s.sUsed), s.sSdt, numOr(s.sKho), 561, g.diem, '', '', g.ten, g.sdt, toNum(g.kien), toNum(g.kg), toNum(g.dai), toNum(g.rong), toNum(g.cao), 105, 1, n, 1, 0, n, 5, numOr(s.sMaKH), s.sTenGui, '', '', g.po]; });
   const ws = XLSX.utils.aoa_to_sheet([HEAD, ...rows]);
   for (let r = 1; r <= rows.length; r++) for (const c of [1, 8]) { const a = XLSX.utils.encode_cell({r, c}); if (ws[a]) { ws[a].t = 's'; ws[a].v = String(ws[a].v); ws[a].z = '@'; } }
   ws['!cols'] = HEAD.map((h, i) => ({wch: [4, 19].includes(i) ? 40 : [16].includes(i) ? 60 : 14}));
@@ -422,7 +484,7 @@ window.addEventListener('message', ev => {
 
 $('bTem').addEventListener('click', () => {
   const s = set(), m = new Map(), bad = [];
-  for (const g of S.groups) { if (!g.ma) { bad.push(g.diem); continue; } m.set(g.ma, (m.get(g.ma) || 0) + 1); }
+  for (const g of S.groups) { if (!g.ma) { bad.push(g.diem); continue; } m.set(g.ma, (m.get(g.ma) || 0) + (toNum(g.kien) > 0 ? toNum(g.kien) : 1)); }
   if (!m.size) { say('Chưa có mã kho nào: nhập Mã kho ở bảng trước.', 'err'); return; }
   const ws = XLSX.utils.aoa_to_sheet([['Mã kho', 'Số kiện', 'Loại hàng hoá'], ...[...m].map(([k, n]) => [k, n, s.sLoai])]);
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Danh sach in');
