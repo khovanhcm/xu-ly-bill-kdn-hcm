@@ -25,4 +25,4 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 ## Dữ liệu
 - `tuyen.json`: từ Google Sheets "TUYẾN GNNB TGDĐ-ĐMX-AK-AVA", sheet "Tuyến Tổng hợp". Dạng `{"mã kho": [tên kho, KTT phụ trách, hình thức VC, tỉnh]}`.
 - Thư viện chạy offline trong `lib/` (SheetJS 0.18.5, JSZip 3.10.1, pdf-lib 1.17.1).
-- Danh sách khách hàng (Mã KH → Tên người gửi) nằm trong biến `KH` ở `index.html`.
+- Mã khách hàng theo NCC (sheet "3. DANH SÁCH ĐỐI TÁC": Mã Nhà Cung cấp, Tên) nằm trong biến `NCC` ở `index.html`; Tên người gửi = "Mã - Tên".

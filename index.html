@@ -190,7 +190,9 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
 <script src="lib/pdf-lib.min.js"></script>
 <script>
 {
-const KH = {"50423":"50423 - ĐCN_BDU - Kho NCC Bình Dương (Sao Việt)"};
+/* Mã khách hàng (Mã NCC) theo đối tác: sheet "3. DANH SÁCH ĐỐI TÁC" (+ sheet "2.DATA KHÁCH HÀNG"). Tên người gửi = "Mã - Tên". */
+const NCC = {'MUTOSI':['50439','ĐCN_BDU - Kho NCC Bình Dương (MUTOSI)'], 'SAO VIỆT':['50423','ĐCN_BDU - Kho NCC Bình Dương (Sao Việt)']};
+const KH = Object.fromEntries(Object.values(NCC).map(([m, t]) => [m, m + ' - ' + t]));
 const HEAD = ['Mã nhân viên gửi (Người gửi ngoài thì nhập 0)','Điện thoại nhân viên gửi','Mã kho gửi','Đối tác vận chuyển','Địa chỉ nhận/Kho Nhận','Mã phường/xã','Mã tỉnh thành','Họ tên người nhận','Điện thoại người nhận','Số kiện','Trọng lượng','Chiều dài(cm)','Chiều rộng(cm)','Chiều cao(cm)','Hình thức vận chuyển.',' De','Ghi chú tên và số lượng sản phẩm gửi','Kiểm đếm \n0.Không \n1.Có','Đóng kiện gỗ / Xốp\n0.Không \n1.Có gỗ 2. Có xốp','Nội dung ghi chú trên bill','Loại chứng từ vận chuyển','Mã khách hàng','Tên người gửi','Điểm ghé NCC từ (chỉ đối tác 561)','Điểm ghé NCC đến (chỉ đối tác 561)','Chứng từ liên quan - PO (chỉ đối tác 561, nhiều PO cách nhau dấu phẩy)'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -204,15 +206,16 @@ const S = {tuyen:{}, byName:new Map(), byTail:new Map(), rows:[], groups:[], po:
 /* Danh sách đối tác: sheet "3. DANH SÁCH ĐỐI TÁC". NCC chưa có yêu cầu riêng dùng cấu hình chung (theo MUTOSI). */
 const PARTNER_LIST = ['MUTOSI','SANAKY','TARA','SAO VIỆT','TITANI','MEGA HOME','SAKURA'];
 const BASE = {sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg:4, tinh:6, po:7, hd:10, sl:16},
-  zipPO:'Partner_ManageOrder', zipHD:'Hoa_don_dien_tu', poName:'Tên Siêu thị_PO', hdName:'Ký hiệu Hoá đơn_Số Hoá đơn', kh:'50423'};
+  zipPO:'Partner_ManageOrder', zipHD:'Hoa_don_dien_tu', poName:'Tên Siêu thị_PO', hdName:'Ký hiệu Hoá đơn_Số Hoá đơn'};
 const CUSTOM = { MUTOSI: {} };
-const PARTNERS = Object.fromEntries(PARTNER_LIST.map(n => [n, {...BASE, ...(CUSTOM[n] || {}), name:n, own:!!CUSTOM[n]}]));
+const PARTNERS = Object.fromEntries(PARTNER_LIST.map(n => [n, {...BASE, ...(CUSTOM[n] || {}), name:n, own:!!CUSTOM[n], kh:(NCC[n] || [''])[0]}]));
 let P = PARTNERS.MUTOSI;
 const FIELDS = ['sUsed','sSdt','sKho','sMaKH','sTenGui','sLoai'];
 const skey = () => 'kdn2027_set_' + P.name;
 function loadSet() {
   let sv = {}; try { sv = JSON.parse(localStorage.getItem(skey()) || localStorage.getItem('kdn2027_set') || '{}'); } catch (e) {}
-  if (!sv.sMaKH && P.kh) { sv.sMaKH = P.kh; sv.sTenGui = KH[P.kh] || ''; }
+  /* Mã KH luôn theo NCC (sheet 3); NCC chưa có mã thì để trống để nhập tay */
+  if (P.kh) { sv.sMaKH = P.kh; sv.sTenGui = KH[P.kh]; } else if (KH[sv.sMaKH] && sv.sMaKH !== P.kh) { sv.sMaKH = ''; sv.sTenGui = ''; }
   FIELDS.forEach(k => $(k).value = sv[k] != null ? sv[k] : '');
 }
 FIELDS.forEach(k => $(k).addEventListener('input', () => {
@@ -221,8 +224,8 @@ FIELDS.forEach(k => $(k).addEventListener('input', () => {
 }));
 function applyPartner(id) {
   P = PARTNERS[id] || PARTNERS.MUTOSI;
-  $('pCfg').textContent = P.own ? 'Cấu hình riêng của ' + P.name : 'Chưa có yêu cầu riêng: dùng cấu hình chung (như MUTOSI)';
-  $('pCfg').className = P.own ? '' : 'w';
+  $('pCfg').textContent = (P.own ? 'Cấu hình riêng' : 'Cấu hình chung (như MUTOSI)') + ' · ' + (P.kh ? 'Mã KH ' + P.kh : 'chưa có Mã KH trong sheet 3, nhập tay');
+  $('pCfg').className = P.own && P.kh ? '' : 'w';
   try { localStorage.setItem('kdn2027_partner', P.name); } catch (e) {}
   loadSet();
   const c = P.cols, L = i => String.fromCharCode(65 + i);
