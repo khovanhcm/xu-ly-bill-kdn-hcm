@@ -3,7 +3,7 @@
 Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file chỉ xử lý trong trình duyệt.
 
 ## Cách dùng
-1. Chọn **Đối tác (NCC)**, nhập **Thông tin gửi** một lần (Mã NV gửi, SĐT, Mã kho gửi, Mã khách hàng, loại hàng hoá). Trang tự nhớ riêng theo NCC.
+1. Chọn **Đối tác (NCC)**, nhập **Thông tin gửi** một lần (Mã NV gửi, SĐT, Mã khách hàng, loại hàng hoá; Mã kho gửi tự = Mã khách hàng). Trang tự nhớ riêng theo NCC.
 2. Nạp 3 file: Excel Import (sheet "ĐMX"), file nén Partner_ManageOrder (PO), file nén Hoa_don_dien_tu (Hoá đơn).
 3. Nhập **Số kiện / Trọng lượng / Kích thước** từng bill: sửa trên bảng, gán hàng loạt (ô trống hoặc tất cả), hoặc import Excel (tải file mẫu theo bảng: PO, Điểm bán, Số kiện, Trọng lượng, Dài, Rộng, Cao).
 4. Kiểm tra bảng đối soát (Mã kho, Kho TT phát cuối, người nhận, PDF thiếu). Sửa Mã kho trực tiếp nếu cần.
