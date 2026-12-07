@@ -27,7 +27,7 @@ h1{margin:0;font-size:clamp(22px,3vw,28px);font-weight:600;line-height:1.15;colo
 h2{margin:0 0 10px;font-size:16px;font-weight:600}
 .btn{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.big{font-size:17px;padding:12px 22px}
-.btn:disabled{opacity:.45;cursor:not-allowed}.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #7b5cff;outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.3)}.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #7b5cff;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -85,9 +85,19 @@ td button{font:inherit;border:0;background:transparent;color:var(--bad);cursor:p
     <h2 style="margin-top:16px">Danh sách in</h2>
     <div class="f"><label for="loai">Loại hàng hoá (dải đen trên tem)</label><input id="loai"></div>
     <div class="sum"><span class="note" id="sumTxt" style="margin:0"></span><a class="btn" id="back" href="../">← Về trang xử lý</a></div>
+    <details id="manual" style="margin:0 0 10px">
+      <summary style="cursor:pointer;font-weight:600;font-size:13px">In nhanh 1 kho (nhập tay)</summary>
+      <div class="fs" style="margin-top:8px">
+        <div class="f"><label for="mMa">Mã kho</label><input id="mMa" inputmode="numeric" autocomplete="off"></div>
+        <div class="f"><label for="mSo">Số kiện</label><input id="mSo" inputmode="numeric" value="1"></div>
+        <div class="f"><label for="mPo">Mã PO</label><input id="mPo" autocomplete="off"></div>
+        <div class="f w3"><label for="mOd">Mã OD</label><input id="mOd" autocomplete="off"></div>
+      </div>
+      <div class="btns" style="margin-top:8px"><button class="btn primary" id="mNow" type="button">In ngay</button><button class="btn" id="mAdd" type="button">Thêm vào danh sách</button></div>
+    </details>
     <div id="list"><p class="empty">Chưa có dữ liệu. Ở trang xử lý, nạp file rồi bấm "Mở trang in tem kiện".</p></div>
     <div class="btns">
-      <button class="btn primary big" id="bAll" type="button" disabled>In tất cả</button>
+      <button class="btn primary big" id="bAll" type="button" disabled>In ngay · tất cả</button>
       <button class="btn" id="bOne" type="button" disabled>In bill đang chọn</button>
     </div>
     <div class="msg" id="msg" role="status"></div>
@@ -183,7 +193,7 @@ $('pz').addEventListener('change', () => applySize(true));
 
 /* ---------- Nhận dữ liệu từ trang xử lý: link #d=… (mọi nơi) hoặc localStorage (cùng trang GitHub) ---------- */
 function fromHash() {
-  const m = location.hash.match(/^#d=(.+)$/); if (!m) return null;
+  const m = location.hash.match(/^#d=([^&]+)/); if (!m) return null;
   try { const b = m[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch (e) { say('Link dữ liệu bị lỗi, mở lại từ trang xử lý.', 'err'); return null; }
 }
 function load() {
@@ -197,11 +207,17 @@ function load() {
   $('srcPill').textContent = `${S.data.n || 'Dữ liệu'} · ${new Set(S.data.j.map(x => x.ma)).size} kho · ${S.data.j.length} bill · nhận lúc ${when.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'})} ${when.toLocaleDateString('vi-VN')}`;
   $('srcPill').className = 'pill ok';
   S.sel = 0; render();
+  /* Link "In ngay" từ trang xử lý (&p=1): in luôn, chỉ 1 lần cho mỗi link */
+  if (h && /&p=1\b/.test(location.hash) && store.get('kdn2027_printed', 0) !== h.t) {
+    store.set('kdn2027_printed', h.t); history.replaceState(null, '', location.pathname + location.hash.replace('&p=1', ''));
+    const go = () => printJobs(S.data.j.map(job));
+    Promise.all([tuyenP.catch(() => 0), document.fonts && document.fonts.ready ? document.fonts.ready : 0]).then(() => setTimeout(go, 300));
+  }
 }
 window.addEventListener('storage', e => { if (e.key === 'kdn2027_tem') { history.replaceState(null, '', location.pathname); load(); say('Đã nhận dữ liệu mới từ trang xử lý.', 'ok'); } });
 window.addEventListener('hashchange', load);
 
-fetch('../tuyen.json').then(r => r.json()).then(d => { S.tuyen = d; $('dataInfo').textContent = 'Dữ liệu tuyến: ' + Object.keys(d).length.toLocaleString('vi-VN') + ' mã kho'; render(); })
+const tuyenP = fetch('../tuyen.json').then(r => r.json()).then(d => { S.tuyen = d; $('dataInfo').textContent = 'Dữ liệu tuyến: ' + Object.keys(d).length.toLocaleString('vi-VN') + ' mã kho'; render(); })
   .catch(() => { $('dataInfo').textContent = 'Không tải được dữ liệu tuyến: Tên kho / Lộ trình sẽ trống.'; });
 
 function job(x) {
@@ -245,7 +261,7 @@ function render() {
   if (S.sel >= J.length) S.sel = 0;
   const tot = J.reduce((a, j) => a + j.so, 0);
   $('sumTxt').textContent = `${new Set(J.map(j => j.ma)).size} kho · ${J.length} bill · ${tot} tem · khổ ${size.w} × ${size.h} mm`;
-  $('bAll').disabled = $('bOne').disabled = false; $('bAll').textContent = `In tất cả (${tot} tem)`;
+  $('bAll').disabled = $('bOne').disabled = false; $('bAll').textContent = `In ngay · tất cả (${tot} tem)`;
   $('list').innerHTML = `<table><thead><tr><th>Mã kho</th><th>Tên kho / Lộ trình</th><th>PO / OD</th><th class="n">Số kiện</th><th></th></tr></thead><tbody>${J.map((j, i) => `<tr data-i="${i}" class="${i === S.sel ? 'sel' : ''}" style="cursor:pointer"><td><b>${esc(j.ma)}</b></td><td>${esc(j.ten)}<br><small style="color:var(--muted)">${esc(j.lt)}</small></td><td>${esc(j.po)}<br><small style="color:var(--muted)">${esc(j.od || "—")}</small></td><td class="n"><input data-so="${i}" value="${j.so}" inputmode="numeric" aria-label="Số kiện kho ${esc(j.ma)}"></td><td><button data-del="${i}" type="button" aria-label="Bỏ bill ${esc(j.po)}">Bỏ</button></td></tr>`).join('')}</tbody></table>`;
   const j = J[S.sel]; $('pvTitle').textContent = `Xem trước tem · kho ${j.ma} · PO ${j.po} (1/${j.so})`;
   const sc = $('pvScale'); sc.replaceChildren(); const L = labelEl(j, 1); sc.appendChild(L);
@@ -268,6 +284,15 @@ function printJobs(J) {
 $('bAll').addEventListener('click', () => printJobs(S.data.j.map(job)));
 $('bOne').addEventListener('click', () => printJobs([job(S.data.j[S.sel])]));
 window.addEventListener('resize', () => render());
+function manualJob() {
+  const ma = $('mMa').value.trim(), so = Math.round(+$('mSo').value || 1);
+  if (!ma) { say('Nhập Mã kho.', 'err'); $('mMa').focus(); return null; }
+  if (!(so >= 1 && so <= 500)) { say('Số kiện từ 1 đến 500.', 'err'); return null; }
+  if (!S.tuyen[ma]) say('Mã kho ' + ma + ' không có trong dữ liệu tuyến: Tên kho / Lộ trình để trống.', 'err');
+  return {ma, so, po:$('mPo').value.trim(), od:$('mOd').value.trim(), ten:''};
+}
+$('mNow').addEventListener('click', () => { const x = manualJob(); if (x) printJobs([job(x)]); });
+$('mAdd').addEventListener('click', () => { const x = manualJob(); if (!x) return; if (!S.data) S.data = {n:'', t:Date.now(), j:[]}; S.data.j.push(x); S.sel = S.data.j.length - 1; render(); say('Đã thêm kho ' + x.ma + ' vào danh sách.', 'ok'); });
 
 applySize(false); load();
 }

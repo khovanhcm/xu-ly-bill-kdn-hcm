@@ -219,9 +219,10 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
     <div>
       <div class="kpis" id="temKpi"></div>
       <div class="out">
-        <a class="btn primary" id="bTemOpen" href="https://khovanhcm.github.io/xu-ly-bill-kdn-hcm/in-tem/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" aria-disabled="true">Mở trang in tem kiện ↗</a>
+        <a class="btn primary" id="bTemNow" href="https://khovanhcm.github.io/xu-ly-bill-kdn-hcm/in-tem/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">In ngay</a>
+        <a class="btn" id="bTemOpen" href="https://khovanhcm.github.io/xu-ly-bill-kdn-hcm/in-tem/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" aria-disabled="true">Mở trang in tem kiện ↗</a>
       </div>
-      <p class="note" id="temNote">Trang in tem nhận thẳng danh sách dưới đây (chỉnh khổ tem, bấm In). Mỗi bill in số tem = số kiện, đánh số 1/N … N/N; cuối tem có QR + Mã OD và Mã PO. Lộ trình: GNNB → tên KTT phụ trách, khác → "Nhất Tín". Ngày in = ngày máy tính.</p>
+      <p class="note" id="temNote">"In ngay": mở trang in tem và in luôn toàn bộ tem theo khổ đã chọn lần trước. "Mở trang in tem": xem trước, chỉnh khổ rồi mới in. Mỗi bill in số tem = số kiện, đánh số 1/N … N/N; cuối tem có QR + Mã OD và Mã PO. Lộ trình: GNNB → tên KTT phụ trách, khác → "Nhất Tín". Ngày in = ngày máy tính.</p>
       <div class="scroll" id="temTbl"><p class="empty">Nạp file Excel Import để có danh sách tem.</p></div>
     </div>
     <div><div class="note" style="margin:0 0 6px">Xem trước tem (bấm 1 dòng bên trái để xem kho đó)</div><div class="pvWrap" id="pvWrap"><div class="pvScale" id="pvScale"></div></div></div>
@@ -497,11 +498,14 @@ $('sLoai').addEventListener('input', () => { if (S.groups.length) renderTem(); }
 const TEM_URL = 'https://khovanhcm.github.io/xu-ly-bill-kdn-hcm/in-tem/';
 function temLink(J) {
   const a = $('bTemOpen');
-  if (!J.length) { a.href = TEM_URL; a.setAttribute('aria-disabled', 'true'); a.style.opacity = .45; a.style.pointerEvents = 'none'; return; }
+  const now = $('bTemNow');
+  if (!J.length) { [a, now].forEach(x => { x.href = TEM_URL; x.setAttribute('aria-disabled', 'true'); x.style.opacity = .45; x.style.pointerEvents = 'none'; }); return; }
   const d = {n:P.name, l:$('sLoai').value.trim() || P.name, t:Date.now(), j:J.map(j => S.tuyen[j.ma] ? [j.ma, j.so, j.po, j.od] : [j.ma, j.so, j.po, j.od, j.ten])};
   const b = btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  a.href = TEM_URL + '#d=' + b; a.removeAttribute('aria-disabled'); a.style.opacity = ''; a.style.pointerEvents = '';
-  a.textContent = `Mở trang in tem kiện (${J.reduce((x, j) => x + j.so, 0)} tem) ↗`;
+  const tot = J.reduce((x, j) => x + j.so, 0);
+  a.href = TEM_URL + '#d=' + b; now.href = TEM_URL + '#d=' + b + '&p=1';
+  [a, now].forEach(x => { x.removeAttribute('aria-disabled'); x.style.opacity = ''; x.style.pointerEvents = ''; });
+  a.textContent = 'Mở trang in tem (xem / chỉnh khổ) ↗'; now.textContent = `In ngay (${tot} tem)`;
   try { localStorage.setItem('kdn2027_tem', JSON.stringify(d)); } catch (e) {}
 }
 
