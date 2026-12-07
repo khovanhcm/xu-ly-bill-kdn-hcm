@@ -66,6 +66,7 @@ td input{font:inherit;font-size:15px;width:64px;padding:3px 6px;border:1px solid
 tr.sel{background:#fff}
 td button{font:inherit;border:0;background:transparent;color:var(--bad);cursor:pointer;font-size:13px}
 .empty{color:var(--muted);padding:12px 4px}
+#list{overflow-x:auto;border-radius:10px}
 .sum{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
 .pvWrap{background:#8d86ad;border-radius:12px;padding:14px;overflow:hidden}
 .pvScale{transform-origin:top left}
@@ -87,7 +88,7 @@ td button{font:inherit;border:0;background:transparent;color:var(--bad);cursor:p
     <div id="list"><p class="empty">Chưa có dữ liệu. Ở trang xử lý, nạp file rồi bấm "Mở trang in tem kiện".</p></div>
     <div class="btns">
       <button class="btn primary big" id="bAll" type="button" disabled>In tất cả</button>
-      <button class="btn" id="bOne" type="button" disabled>In kho đang chọn</button>
+      <button class="btn" id="bOne" type="button" disabled>In bill đang chọn</button>
     </div>
     <div class="msg" id="msg" role="status"></div>
   </div>
@@ -99,6 +100,7 @@ td button{font:inherit;border:0;background:transparent;color:var(--bad);cursor:p
       <ul>
         <li>Lần đầu: trong hộp thoại in chọn máy in, khổ giấy đúng kích thước tem, lề "Không có", bỏ tích "Đầu trang và chân trang".</li>
         <li>Tạo lối tắt Chrome → Properties → ô Target thêm vào cuối <b>--kiosk-printing</b>, mở trang bằng lối tắt đó: bấm In là in thẳng ra máy in mặc định.</li>
+        <li>Mỗi bill (điểm bán + PO) in số tem = số kiện, đánh số 1/N … N/N. Cuối tem: mã QR + Mã OD, Mã PO.</li>
         <li>Lộ trình: GNNB → tên KTT phụ trách, khác → "Nhất Tín" (file tuyến "Tuyến Tổng hợp").</li>
       </ul>
     </details>
@@ -110,9 +112,10 @@ td button{font:inherit;border:0;background:transparent;color:var(--bad);cursor:p
 .label,.label *{box-sizing:border-box}
 .label{width:var(--w,210mm);height:var(--h,148mm);padding:var(--m,5mm);background:#fff;color:#000;font-family:"Barlow","Arial",sans-serif;overflow:hidden;page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .label:last-child{page-break-after:auto;break-after:auto}
-.lb{width:100%;height:100%;display:grid;grid-template-columns:68fr 32fr;grid-template-rows:13fr 15fr 89fr 21fr;border:calc(1.2mm*var(--k,1)) solid #000;border-radius:calc(2.5mm*var(--k,1));overflow:hidden}
-.lb .c{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 calc(3mm*var(--k,1));overflow:hidden;min-width:0;min-height:0}
-.lb .v{font-weight:800;line-height:1.05;flex-shrink:0;word-break:break-word;max-width:100%;white-space:nowrap}
+.lb{width:100%;height:100%;display:grid;grid-template-columns:68fr 32fr;grid-template-rows:12fr 13fr 70fr 17fr 34fr;border:calc(1.2mm*var(--k,1)) solid #000;border-radius:calc(2.5mm*var(--k,1));overflow:hidden}
+.lb .c,.lb .w{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden;min-width:0;min-height:0}
+.lb .c{padding:0 calc(3mm*var(--k,1))}
+.lb .v{font-weight:800;line-height:1.05;flex-shrink:0;max-width:100%;white-space:nowrap}
 .c-loai{grid-column:1;grid-row:1;background:#000;color:#fff;border-right:calc(.6mm*var(--k,1)) solid #fff}
 .c-ngay{grid-column:2;grid-row:1;background:#000;color:#fff}
 .c-lt{grid-column:1;grid-row:2;border-bottom:calc(.8mm*var(--k,1)) solid #000;border-right:calc(.8mm*var(--k,1)) solid #000}
@@ -120,18 +123,28 @@ td button{font:inherit;border:0;background:transparent;color:var(--bad);cursor:p
 .c-ma{grid-column:1;grid-row:3;border-right:calc(.8mm*var(--k,1)) solid #000}
 .c-sk{grid-column:2;grid-row:3/5}
 .c-ten{grid-column:1;grid-row:4;border-top:calc(.8mm*var(--k,1)) solid #000;border-right:calc(.8mm*var(--k,1)) solid #000}
+.c-bot{grid-column:1/3;grid-row:5;border-top:calc(.8mm*var(--k,1)) solid #000;flex-direction:row!important;align-items:stretch!important;padding:calc(1.2mm*var(--k,1)) calc(2mm*var(--k,1))!important;gap:calc(2.5mm*var(--k,1))}
+.odb{display:flex;flex-direction:column;align-items:center;height:100%;flex:none;max-width:46%}
+.qr{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;aspect-ratio:1/1}
+.qr svg{height:100%;width:auto;display:block}
+.odb .w{height:22%;width:100%;flex:none}
+.pob{flex:1;display:flex;flex-direction:column;border-left:calc(.6mm*var(--k,1)) solid #000;padding-left:calc(2.5mm*var(--k,1))}
+.pob .w.cap{height:28%;align-items:flex-start}.pob .w.val{flex:1;align-items:flex-start}
 .c-loai .v{text-transform:uppercase;letter-spacing:.05em}
 .c-ngay .v,.c-lt .v,.c-ten .v{font-weight:700}
 .c-skcap .v{letter-spacing:.18em}
 .c-ten .v{white-space:normal;line-height:1.1}
-.c-ma .v,.c-sk .v{font-family:"Barlow Condensed","Arial Narrow","Arial",sans-serif;line-height:.86;letter-spacing:-.01em}
+.c-ma .v,.c-sk .v,.w.val .v{font-family:"Barlow Condensed","Arial Narrow","Arial",sans-serif;line-height:.9;letter-spacing:-.01em}
+.c-ma .v,.c-sk .v{line-height:.86}
 .c-sk .v .tot{font-size:.5em;font-weight:700;letter-spacing:0}
+.w.cap .v{font-weight:700;letter-spacing:.12em}
 #printArea{display:none}
 @media print{html,body{background:#fff!important;margin:0}.wrap{display:none!important}#printArea{display:block!important}}
 </style>
 <style id="pageCss">@page{size:210mm 148mm;margin:0}</style>
 <div id="printArea" aria-hidden="true"></div>
 
+<script src="../lib/qrcode.min.js"></script>
 <script>
 {
 /* Khổ tem: bổ sung kích thước mới ở đây (mm). */
@@ -177,11 +190,11 @@ function load() {
   const h = fromHash(), ls = store.get('kdn2027_tem', null);
   const d = h && (!ls || (h.t || 0) >= (ls.t || 0)) ? h : ls;
   if (!d || !Array.isArray(d.j)) return;
-  S.data = {n:d.n || '', t:d.t || Date.now(), j:d.j.map(x => ({ma:String(x[0]), so:Math.max(1, Math.round(+x[1] || 1)), ten:x[2] || ''}))};
+  S.data = {n:d.n || '', t:d.t || Date.now(), j:d.j.map(x => ({ma:String(x[0]), so:Math.max(1, Math.round(+x[1] || 1)), po:x[2] || '', od:x[3] || '', ten:x[4] || ''}))};
   $('loai').value = store.get('kdn2027_temloai_' + S.data.n, null) || d.l || S.data.n;
   if (h) store.set('kdn2027_tem', d);
   const when = new Date(S.data.t);
-  $('srcPill').textContent = `${S.data.n || 'Dữ liệu'} · ${S.data.j.length} kho · nhận lúc ${when.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'})} ${when.toLocaleDateString('vi-VN')}`;
+  $('srcPill').textContent = `${S.data.n || 'Dữ liệu'} · ${new Set(S.data.j.map(x => x.ma)).size} kho · ${S.data.j.length} bill · nhận lúc ${when.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'})} ${when.toLocaleDateString('vi-VN')}`;
   $('srcPill').className = 'pill ok';
   S.sel = 0; render();
 }
@@ -193,28 +206,37 @@ fetch('../tuyen.json').then(r => r.json()).then(d => { S.tuyen = d; $('dataInfo'
 
 function job(x) {
   const t = S.tuyen[x.ma];
-  return {ma:x.ma, so:x.so, loai:$('loai').value.trim(), ten:t ? t[0] : (x.ten || '—'),
+  return {ma:x.ma, so:x.so, po:x.po, od:x.od, loai:$('loai').value.trim(), ten:t ? t[0] : (x.ten || '—'),
     lt:t ? (String(t[2]).trim().toUpperCase() === 'GNNB' ? String(t[1]).replace(/^\s*\d+\s*-\s*/, '') : 'Nhất Tín') : '—'};
 }
 $('loai').addEventListener('input', () => { if (S.data) store.set('kdn2027_temloai_' + S.data.n, $('loai').value); render(); });
 
 /* ---------- Tem ---------- */
+function qrSvg(t) { if (!t || !window.qrcode) return ''; try { const q = qrcode(0, 'M'); q.addData(String(t)); q.make(); return q.createSvgTag({cellSize:1, margin:0, scalable:true}); } catch (e) { return ''; } }
+/* Tem: loại hàng · ngày · lộ trình · SỐ KIỆN · mã kho · i/N · tên kho · QR + Mã OD · Mã PO */
 function labelEl(j, i) {
   const L = document.createElement('div'); L.className = 'label';
   const g = document.createElement('div'); g.className = 'lb'; L.appendChild(g);
-  const cell = (cls, val) => { const c = document.createElement('div'); c.className = 'c ' + cls; const v = document.createElement('div'); v.className = 'v'; v.textContent = val; c.appendChild(v); g.appendChild(c); return v; };
-  cell('c-loai', j.loai || ' '); cell('c-ngay', today()); cell('c-lt', j.lt); cell('c-skcap', 'SỐ KIỆN'); cell('c-ma', j.ma);
-  const sk = cell('c-sk', ''), tot = document.createElement('span'); tot.className = 'tot'; tot.textContent = '/' + j.so; sk.append(String(i), tot);
-  cell('c-ten', j.ten); return L;
+  const mk = (cls, val, parent) => { const c = document.createElement('div'); c.className = cls; const v = document.createElement('div'); v.className = 'v'; v.textContent = val; c.appendChild(v); (parent || g).appendChild(c); return v; };
+  mk('c c-loai', j.loai || ' '); mk('c c-ngay', today()); mk('c c-lt', j.lt); mk('c c-skcap', 'SỐ KIỆN'); mk('c c-ma', j.ma);
+  const sk = mk('c c-sk', ''), tot = document.createElement('span'); tot.className = 'tot'; tot.textContent = '/' + j.so; sk.append(String(i), tot);
+  mk('c c-ten', j.ten);
+  const bot = document.createElement('div'); bot.className = 'c c-bot'; g.appendChild(bot);
+  const odb = document.createElement('div'); odb.className = 'odb'; bot.appendChild(odb);
+  const qr = document.createElement('div'); qr.className = 'qr'; qr.innerHTML = qrSvg(j.od); odb.appendChild(qr);
+  mk('w odt', j.od || '', odb);
+  const pob = document.createElement('div'); pob.className = 'pob'; bot.appendChild(pob);
+  mk('w cap', 'MÃ PO', pob); mk('w val', j.po || '', pob);
+  return L;
 }
-/* Chữ to tối đa theo ô: bắt đầu từ cỡ theo chiều cao ô rồi thu nhỏ đến khi vừa (đúng cho mọi kích thước tem) */
-const START = {'c-loai':.62, 'c-ngay':.6, 'c-lt':.6, 'c-skcap':.45, 'c-ma':1.12, 'c-sk':.62, 'c-ten':.55};
+/* Chữ to tối đa theo ô: bắt đầu từ cỡ theo chiều cao ô rồi thu nhỏ đến khi vừa (đúng cho mọi khổ tem) */
+const START = {'c-loai':.62, 'c-ngay':.6, 'c-lt':.6, 'c-skcap':.45, 'c-ma':1.12, 'c-sk':.62, 'c-ten':.55, 'odt':.8, 'cap':.75, 'val':.95};
 function fitAll(root) {
   root.querySelectorAll('.v').forEach(v => {
-    const box = v.parentElement, cs = getComputedStyle(box), cls = box.classList[1];
+    const box = v.parentElement, cs = getComputedStyle(box), key = [...box.classList].find(c => START[c]);
     const room = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), roomW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    let s = Math.max(8, room * (START[cls] || .6)), n = 0; v.style.fontSize = s + 'px';
-    while (n++ < 80 && s > 6 && (v.scrollWidth > roomW + 1 || v.offsetHeight > room - 2)) { s *= .94; v.style.fontSize = s + 'px'; }
+    let s = Math.max(6, room * (START[key] || .6)), n = 0; v.style.fontSize = s + 'px';
+    while (n++ < 90 && s > 5 && (v.scrollWidth > roomW + 1 || v.offsetHeight > room - 1)) { s *= .94; v.style.fontSize = s + 'px'; }
   });
 }
 function render() {
@@ -222,10 +244,10 @@ function render() {
   if (!J.length) { $('bAll').disabled = $('bOne').disabled = true; $('sumTxt').textContent = ''; $('pvScale').replaceChildren(); return; }
   if (S.sel >= J.length) S.sel = 0;
   const tot = J.reduce((a, j) => a + j.so, 0);
-  $('sumTxt').textContent = `${J.length} kho · ${tot} tem · khổ ${size.w} × ${size.h} mm`;
+  $('sumTxt').textContent = `${new Set(J.map(j => j.ma)).size} kho · ${J.length} bill · ${tot} tem · khổ ${size.w} × ${size.h} mm`;
   $('bAll').disabled = $('bOne').disabled = false; $('bAll').textContent = `In tất cả (${tot} tem)`;
-  $('list').innerHTML = `<table><thead><tr><th>Mã kho</th><th>Tên kho / Lộ trình</th><th class="n">Số kiện</th><th></th></tr></thead><tbody>${J.map((j, i) => `<tr data-i="${i}" class="${i === S.sel ? 'sel' : ''}" style="cursor:pointer"><td><b>${esc(j.ma)}</b></td><td>${esc(j.ten)}<br><small style="color:var(--muted)">${esc(j.lt)}</small></td><td class="n"><input data-so="${i}" value="${j.so}" inputmode="numeric" aria-label="Số kiện kho ${esc(j.ma)}"></td><td><button data-del="${i}" type="button" aria-label="Bỏ kho ${esc(j.ma)}">Bỏ</button></td></tr>`).join('')}</tbody></table>`;
-  const j = J[S.sel]; $('pvTitle').textContent = `Xem trước tem · kho ${j.ma} (1/${j.so})`;
+  $('list').innerHTML = `<table><thead><tr><th>Mã kho</th><th>Tên kho / Lộ trình</th><th>PO / OD</th><th class="n">Số kiện</th><th></th></tr></thead><tbody>${J.map((j, i) => `<tr data-i="${i}" class="${i === S.sel ? 'sel' : ''}" style="cursor:pointer"><td><b>${esc(j.ma)}</b></td><td>${esc(j.ten)}<br><small style="color:var(--muted)">${esc(j.lt)}</small></td><td>${esc(j.po)}<br><small style="color:var(--muted)">${esc(j.od || "—")}</small></td><td class="n"><input data-so="${i}" value="${j.so}" inputmode="numeric" aria-label="Số kiện kho ${esc(j.ma)}"></td><td><button data-del="${i}" type="button" aria-label="Bỏ bill ${esc(j.po)}">Bỏ</button></td></tr>`).join('')}</tbody></table>`;
+  const j = J[S.sel]; $('pvTitle').textContent = `Xem trước tem · kho ${j.ma} · PO ${j.po} (1/${j.so})`;
   const sc = $('pvScale'); sc.replaceChildren(); const L = labelEl(j, 1); sc.appendChild(L);
   const fit = () => { fitAll(L); const k = Math.min(1, ($('pvWrap').clientWidth - 28) / L.offsetWidth); sc.style.transform = `scale(${k})`; sc.style.width = L.offsetWidth + 'px'; sc.style.height = (L.offsetHeight * k) + 'px'; };
   fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (L.isConnected) fit(); });

@@ -175,26 +175,34 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
 
 <style id="labelCss">
 .label,.label *{box-sizing:border-box}
-.label{width:210mm;height:148mm;overflow:hidden;padding:5mm;background:#fff;color:#000;font-family:"Barlow","Arial",sans-serif;page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.label{width:var(--w,210mm);height:var(--h,148mm);padding:var(--m,5mm);background:#fff;color:#000;font-family:"Barlow","Arial",sans-serif;overflow:hidden;page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .label:last-child{page-break-after:auto;break-after:auto}
-.lb{width:100%;height:100%;display:grid;grid-template-columns:68fr 32fr;grid-template-rows:13mm 15mm 1fr 21mm;border:1.2mm solid #000;border-radius:2.5mm;overflow:hidden}
-.lb .c{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:1mm 3mm;overflow:hidden;min-width:0;min-height:0}
-.lb .v{font-weight:800;line-height:1.05;flex-shrink:0;word-break:break-word;max-width:100%}
-.c-loai{grid-column:1;grid-row:1;background:#000;color:#fff;border-right:.6mm solid #fff}
+.lb{width:100%;height:100%;display:grid;grid-template-columns:68fr 32fr;grid-template-rows:12fr 13fr 70fr 17fr 34fr;border:calc(1.2mm*var(--k,1)) solid #000;border-radius:calc(2.5mm*var(--k,1));overflow:hidden}
+.lb .c,.lb .w{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden;min-width:0;min-height:0}
+.lb .c{padding:0 calc(3mm*var(--k,1))}
+.lb .v{font-weight:800;line-height:1.05;flex-shrink:0;max-width:100%;white-space:nowrap}
+.c-loai{grid-column:1;grid-row:1;background:#000;color:#fff;border-right:calc(.6mm*var(--k,1)) solid #fff}
 .c-ngay{grid-column:2;grid-row:1;background:#000;color:#fff}
-.c-lt{grid-column:1;grid-row:2;border-bottom:.8mm solid #000;border-right:.8mm solid #000}
-.c-skcap{grid-column:2;grid-row:2;border-bottom:.8mm solid #000;background:#e6e6e6}
-.c-ma{grid-column:1;grid-row:3;border-right:.8mm solid #000;padding:0 2mm!important}
-.c-sk{grid-column:2;grid-row:3/5;padding:0 2mm!important}
-.c-ten{grid-column:1;grid-row:4;border-top:.8mm solid #000;border-right:.8mm solid #000}
-.c-loai .v{font-size:22pt;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
-.c-ngay .v{font-size:20pt;letter-spacing:.03em;white-space:nowrap;font-weight:700}
-.c-lt .v{font-size:24pt;white-space:nowrap;font-weight:700}
-.c-skcap .v{font-size:16pt;white-space:nowrap;letter-spacing:.18em;font-weight:800}
-.c-ma .v,.c-sk .v{font-family:"Barlow Condensed","Arial Narrow","Arial",sans-serif;font-weight:800;white-space:nowrap;line-height:.86;letter-spacing:-.01em}
-.c-ma .v{font-size:300pt}.c-sk .v{font-size:200pt}
+.c-lt{grid-column:1;grid-row:2;border-bottom:calc(.8mm*var(--k,1)) solid #000;border-right:calc(.8mm*var(--k,1)) solid #000}
+.c-skcap{grid-column:2;grid-row:2;border-bottom:calc(.8mm*var(--k,1)) solid #000;background:#e6e6e6}
+.c-ma{grid-column:1;grid-row:3;border-right:calc(.8mm*var(--k,1)) solid #000}
+.c-sk{grid-column:2;grid-row:3/5}
+.c-ten{grid-column:1;grid-row:4;border-top:calc(.8mm*var(--k,1)) solid #000;border-right:calc(.8mm*var(--k,1)) solid #000}
+.c-bot{grid-column:1/3;grid-row:5;border-top:calc(.8mm*var(--k,1)) solid #000;flex-direction:row!important;align-items:stretch!important;padding:calc(1.2mm*var(--k,1)) calc(2mm*var(--k,1))!important;gap:calc(2.5mm*var(--k,1))}
+.odb{display:flex;flex-direction:column;align-items:center;height:100%;flex:none;max-width:46%}
+.qr{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;aspect-ratio:1/1}
+.qr svg{height:100%;width:auto;display:block}
+.odb .w{height:22%;width:100%;flex:none}
+.pob{flex:1;display:flex;flex-direction:column;border-left:calc(.6mm*var(--k,1)) solid #000;padding-left:calc(2.5mm*var(--k,1))}
+.pob .w.cap{height:28%;align-items:flex-start}.pob .w.val{flex:1;align-items:flex-start}
+.c-loai .v{text-transform:uppercase;letter-spacing:.05em}
+.c-ngay .v,.c-lt .v,.c-ten .v{font-weight:700}
+.c-skcap .v{letter-spacing:.18em}
+.c-ten .v{white-space:normal;line-height:1.1}
+.c-ma .v,.c-sk .v,.w.val .v{font-family:"Barlow Condensed","Arial Narrow","Arial",sans-serif;line-height:.9;letter-spacing:-.01em}
+.c-ma .v,.c-sk .v{line-height:.86}
 .c-sk .v .tot{font-size:.5em;font-weight:700;letter-spacing:0}
-.c-ten .v{font-size:22pt;font-weight:700;line-height:1.1}
+.w.cap .v{font-weight:700;letter-spacing:.12em}
 </style>
 <style>
 .temGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;align-items:start}
@@ -213,7 +221,7 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
       <div class="out">
         <a class="btn primary" id="bTemOpen" href="https://khovanhcm.github.io/xu-ly-bill-kdn-hcm/in-tem/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" aria-disabled="true">Mở trang in tem kiện ↗</a>
       </div>
-      <p class="note" id="temNote">Trang in tem nhận thẳng danh sách dưới đây (chỉnh khổ tem, bấm In). Mỗi kho in số tem = tổng số kiện, đánh số 1/N … N/N. Lộ trình: GNNB → tên KTT phụ trách, khác → "Nhất Tín". Ngày in = ngày máy tính.</p>
+      <p class="note" id="temNote">Trang in tem nhận thẳng danh sách dưới đây (chỉnh khổ tem, bấm In). Mỗi bill in số tem = số kiện, đánh số 1/N … N/N; cuối tem có QR + Mã OD và Mã PO. Lộ trình: GNNB → tên KTT phụ trách, khác → "Nhất Tín". Ngày in = ngày máy tính.</p>
       <div class="scroll" id="temTbl"><p class="empty">Nạp file Excel Import để có danh sách tem.</p></div>
     </div>
     <div><div class="note" style="margin:0 0 6px">Xem trước tem (bấm 1 dòng bên trái để xem kho đó)</div><div class="pvWrap" id="pvWrap"><div class="pvScale" id="pvScale"></div></div></div>
@@ -240,6 +248,7 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
 <script src="lib/xlsx.full.min.js"></script>
 <script src="lib/jszip.min.js"></script>
 <script src="lib/pdf-lib.min.js"></script>
+<script src="lib/qrcode.min.js"></script>
 <script>
 {
 /* Mã khách hàng (Mã NCC) theo đối tác: sheet "3. DANH SÁCH ĐỐI TÁC" (+ sheet "2.DATA KHÁCH HÀNG"). Tên người gửi = "Mã - Tên". */
@@ -257,7 +266,7 @@ const S = {tuyen:{}, byName:new Map(), byTail:new Map(), rows:[], groups:[], po:
    cols: chỉ số cột (A=0) trong file Excel Import. poName/hdName: cấu trúc tên file PDF (khớp theo phần sau dấu _ cuối). */
 /* Danh sách đối tác: sheet "3. DANH SÁCH ĐỐI TÁC". NCC chưa có yêu cầu riêng dùng cấu hình chung (theo MUTOSI). */
 const PARTNER_LIST = ['MUTOSI','SANAKY','TARA','SAO VIỆT','TITANI','MEGA HOME','SAKURA'];
-const BASE = {sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg:4, tinh:6, po:7, hd:10, sl:16},
+const BASE = {sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg:4, tinh:6, po:7, od:9, hd:10, sl:16},
   zipPO:'Partner_ManageOrder', zipHD:'Hoa_don_dien_tu', poName:'Tên Siêu thị_PO', hdName:'Ký hiệu Hoá đơn_Số Hoá đơn'};
 const CUSTOM = { MUTOSI: {} };
 const PARTNERS = Object.fromEntries(PARTNER_LIST.map(n => [n, {...BASE, ...(CUSTOM[n] || {}), name:n, own:!!CUSTOM[n], kh:(NCC[n] || [''])[0]}]));
@@ -286,7 +295,7 @@ function applyPartner(id) {
   $('lX').textContent = `File Excel Import (sheet "${P.sheet}")`;
   $('lP').textContent = `File nén ${P.zipPO} (PO)`;
   $('lH').textContent = `File nén ${P.zipHD} (Hoá đơn)`;
-  $('ruleX').textContent = `Excel (${P.name}): đọc sheet "${P.sheet}" (không có thì sheet đầu). ${L(c.chuoi)} Chuỗi · ${L(c.diem)} Tên điểm bán · ${L(c.lh)} Liên hệ (used - Họ tên - SĐT) · ${L(c.tg)} Thời gian gửi · ${L(c.tinh)} Tỉnh · ${L(c.po)} PO · ${L(c.hd)} Số HĐ · ${L(c.sl)} Số lượng. Dòng không có PO hoặc số lượng không phải số bị bỏ qua.`;
+  $('ruleX').textContent = `Excel (${P.name}): đọc sheet "${P.sheet}" (không có thì sheet đầu). ${L(c.chuoi)} Chuỗi · ${L(c.diem)} Tên điểm bán · ${L(c.lh)} Liên hệ (used - Họ tên - SĐT) · ${L(c.tg)} Thời gian gửi · ${L(c.tinh)} Tỉnh · ${L(c.po)} PO · ${L(c.od)} Mã OD · ${L(c.hd)} Số HĐ · ${L(c.sl)} Số lượng. Dòng không có PO hoặc số lượng không phải số bị bỏ qua.`;
   $('ruleP').textContent = `PDF: file PO tên "${P.poName}", file HĐ tên "${P.hdName}": khớp theo phần sau dấu _ cuối (bỏ số 0 đầu). Mỗi trang được đưa về khổ A4, giữ tỉ lệ.`;
   /* đổi NCC: xoá file đã nạp để không lẫn dữ liệu */
   S.rows = []; S.groups = []; S.po = []; S.hd = [];
@@ -347,7 +356,7 @@ async function readExcel(file) {
     const po = String(r[c.po] || '').trim(), sl = toNum(r[c.sl]);
     if (!po || isNaN(sl)) return;
     const g = k => String(r[c[k]] ?? '').trim();
-    rows.push({line:i + 1, chuoi:g('chuoi'), diem:g('diem'), lh:g('lh'), tg:g('tg'), tinh:g('tinh'), po, hd:g('hd'), sl});
+    rows.push({line:i + 1, chuoi:g('chuoi'), diem:g('diem'), lh:g('lh'), tg:g('tg'), tinh:g('tinh'), po, od:c.od != null ? g('od') : '', hd:g('hd'), sl});
   });
   return {rows, sheet:name};
 }
@@ -388,8 +397,9 @@ function build() {
     if (f && r.tg !== f) continue;
     const key = r.diem + '|' + r.po;
     let g = map.get(key);
-    if (!g) { g = {diem:r.diem, chuoi:r.chuoi, tinh:r.tinh, tg:r.tg, po:r.po, hd:[], sl:0, lh:'', line:r.line}; map.set(key, g); }
+    if (!g) { g = {diem:r.diem, chuoi:r.chuoi, tinh:r.tinh, tg:r.tg, po:r.po, hd:[], od:[], sl:0, lh:'', line:r.line}; map.set(key, g); }
     if (r.hd && !g.hd.includes(r.hd)) g.hd.push(r.hd);
+    if (r.od && !g.od.includes(r.od)) g.od.push(r.od);
     g.sl += r.sl; if (!g.lh && r.lh) g.lh = r.lh;
   }
   const old = new Map(S.groups.map(g => [g.diem + '|' + g.po, g]));
@@ -415,7 +425,7 @@ function render() {
     const tagH = !S.hd.length ? '<span class="tag warn">chưa nạp</span>' : !hdMiss.length ? `<span class="tag ok">${hd.length} file</span>` : `<span class="tag bad">thiếu ${hdMiss.length}</span>`;
     return `<tr><td class="n">${i + 1}</td><td>${esc(g.diem)}<br><small style="color:var(--muted)">${esc(g.chuoi)} · ${esc(g.tinh)} · ${esc(g.tg)}</small></td>
       <td><input data-i="${i}" value="${esc(g.ma)}" aria-label="Mã kho dòng ${i + 1}"></td><td>${k ? esc(k) : '<span class="tag bad">không có tuyến</span>'}</td>
-      <td>${esc(g.po)}</td><td>${esc(g.hd.join(', '))}</td><td class="n">${g.sl.toLocaleString('vi-VN')}</td>
+      <td>${esc(g.po)}<br><small style="color:var(--muted)">OD: ${esc(g.od.join(', ') || '—')}</small></td><td>${esc(g.hd.join(', '))}</td><td class="n">${g.sl.toLocaleString('vi-VN')}</td>
       <td>${esc(g.ten) || '<span class="tag bad">trống</span>'}<br><small>${esc(g.sdt) || '<span class="tag bad">không có SĐT</span>'}</small></td>
       ${DIMF.map(f => `<td><input class="s${g[f] === '' ? ' miss' : ''}" data-i="${i}" data-f="${f}" value="${esc(g[f])}" inputmode="decimal" aria-label="${DIML[f]} dòng ${i + 1}"></td>`).join('')}
       <td>${tagP}</td><td>${tagH}</td></tr>`;
@@ -435,35 +445,45 @@ $('tbl').addEventListener('change', e => { const i = e.target.dataset.i; if (i =
 let temSel = 0;
 const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
 function temJobs() {
-  const m = new Map(), loai = $('sLoai').value.trim() || P.name;
-  for (const g of S.groups) { if (!g.ma) continue; const n = toNum(g.kien) > 0 ? Math.round(toNum(g.kien)) : 1;
-    const t = S.tuyen[g.ma], lt = t ? (String(t[2]).trim().toUpperCase() === 'GNNB' ? String(t[1]).replace(/^\s*\d+\s*-\s*/, '') : 'Nhất Tín') : '—';
-    const j = m.get(g.ma) || {ma:g.ma, ten:t ? t[0] : g.diem, lt, so:0, loai, bill:0}; j.so += n; j.bill++; m.set(g.ma, j); }
-  return [...m.values()];
+  const loai = $('sLoai').value.trim() || P.name;
+  return S.groups.filter(g => g.ma).map(g => { const t = S.tuyen[g.ma];
+    return {ma:g.ma, ten:t ? t[0] : g.diem, lt:t ? (String(t[2]).trim().toUpperCase() === 'GNNB' ? String(t[1]).replace(/^\s*\d+\s*-\s*/, '') : 'Nhất Tín') : '—',
+      so:toNum(g.kien) > 0 ? Math.round(toNum(g.kien)) : 1, loai, po:g.po, od:g.od.join(', ')}; });
 }
+function qrSvg(t) { if (!t || !window.qrcode) return ''; try { const q = qrcode(0, 'M'); q.addData(String(t)); q.make(); return q.createSvgTag({cellSize:1, margin:0, scalable:true}); } catch (e) { return ''; } }
+/* Tem: loại hàng · ngày · lộ trình · SỐ KIỆN · mã kho · i/N · tên kho · QR + Mã OD · Mã PO */
 function labelEl(j, i) {
   const L = document.createElement('div'); L.className = 'label';
   const g = document.createElement('div'); g.className = 'lb'; L.appendChild(g);
-  const cell = (cls, val) => { const c = document.createElement('div'); c.className = 'c ' + cls; const v = document.createElement('div'); v.className = 'v'; v.textContent = val; c.appendChild(v); g.appendChild(c); return v; };
-  cell('c-loai', j.loai || ' '); cell('c-ngay', today()); cell('c-lt', j.lt); cell('c-skcap', 'SỐ KIỆN'); cell('c-ma', j.ma);
-  const sk = cell('c-sk', ''), tot = document.createElement('span'); tot.className = 'tot'; tot.textContent = '/' + j.so; sk.append(String(i), tot);
-  cell('c-ten', j.ten); return L;
+  const mk = (cls, val, parent) => { const c = document.createElement('div'); c.className = cls; const v = document.createElement('div'); v.className = 'v'; v.textContent = val; c.appendChild(v); (parent || g).appendChild(c); return v; };
+  mk('c c-loai', j.loai || ' '); mk('c c-ngay', today()); mk('c c-lt', j.lt); mk('c c-skcap', 'SỐ KIỆN'); mk('c c-ma', j.ma);
+  const sk = mk('c c-sk', ''), tot = document.createElement('span'); tot.className = 'tot'; tot.textContent = '/' + j.so; sk.append(String(i), tot);
+  mk('c c-ten', j.ten);
+  const bot = document.createElement('div'); bot.className = 'c c-bot'; g.appendChild(bot);
+  const odb = document.createElement('div'); odb.className = 'odb'; bot.appendChild(odb);
+  const qr = document.createElement('div'); qr.className = 'qr'; qr.innerHTML = qrSvg(j.od); odb.appendChild(qr);
+  mk('w odt', j.od || '', odb);
+  const pob = document.createElement('div'); pob.className = 'pob'; bot.appendChild(pob);
+  mk('w cap', 'MÃ PO', pob); mk('w val', j.po || '', pob);
+  return L;
 }
+/* Chữ to tối đa theo ô: bắt đầu từ cỡ theo chiều cao ô rồi thu nhỏ đến khi vừa (đúng cho mọi khổ tem) */
+const START = {'c-loai':.62, 'c-ngay':.6, 'c-lt':.6, 'c-skcap':.45, 'c-ma':1.12, 'c-sk':.62, 'c-ten':.55, 'odt':.8, 'cap':.75, 'val':.95};
 function fitAll(root) {
   root.querySelectorAll('.v').forEach(v => {
-    const box = v.parentElement, cs = getComputedStyle(box);
+    const box = v.parentElement, cs = getComputedStyle(box), key = [...box.classList].find(c => START[c]);
     const room = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), roomW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    let size = parseFloat(getComputedStyle(v).fontSize), n = 0;
-    while (n++ < 60 && size > 8 && (v.scrollWidth > roomW + 2 || v.offsetHeight > room - 4)) { size *= 0.93; v.style.fontSize = size + 'px'; }
+    let s = Math.max(6, room * (START[key] || .6)), n = 0; v.style.fontSize = s + 'px';
+    while (n++ < 90 && s > 5 && (v.scrollWidth > roomW + 1 || v.offsetHeight > room - 1)) { s *= .94; v.style.fontSize = s + 'px'; }
   });
 }
 function renderTem() {
   const J = temJobs(), tot = J.reduce((a, j) => a + j.so, 0), noMa = S.groups.filter(g => !g.ma).length;
-  $('temKpi').innerHTML = [[J.length, 'kho'], [tot, 'tem in'], [noMa, 'bill chưa có mã kho', noMa]].map(k => `<div class="kpi ${k[2] ? 'bad' : ''}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
+  $('temKpi').innerHTML = [[new Set(J.map(j => j.ma)).size, 'kho'], [J.length, 'bill'], [tot, 'tem in'], [noMa, 'bill chưa có mã kho', noMa]].map(k => `<div class="kpi ${k[2] ? 'bad' : ''}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
   temLink(J);
   if (!J.length) { $('temTbl').innerHTML = '<p class="empty">Chưa có kho nào có mã kho.</p>'; $('pvScale').replaceChildren(); return; }
   if (temSel >= J.length) temSel = 0;
-  $('temTbl').innerHTML = `<table><thead><tr><th>Mã kho</th><th>Tên kho / Lộ trình</th><th>Bill</th><th>Tem</th></tr></thead><tbody>${J.map((j, i) => `<tr data-t="${i}" style="cursor:pointer;${i === temSel ? 'background:#fff' : ''}"><td><b>${esc(j.ma)}</b></td><td>${esc(j.ten)}<br><small style="color:var(--muted)">${esc(j.lt)}</small></td><td class="n">${j.bill}</td><td class="n">${j.so}</td></tr>`).join('')}</tbody></table>`;
+  $('temTbl').innerHTML = `<table><thead><tr><th>Mã kho</th><th>Tên kho / Lộ trình</th><th>PO / OD</th><th>Tem</th></tr></thead><tbody>${J.map((j, i) => `<tr data-t="${i}" style="cursor:pointer;${i === temSel ? 'background:#fff' : ''}"><td><b>${esc(j.ma)}</b></td><td>${esc(j.ten)}<br><small style="color:var(--muted)">${esc(j.lt)}</small></td><td>${esc(j.po)}<br><small style="color:var(--muted)">${esc(j.od || "—")}</small></td><td class="n">${j.so}</td></tr>`).join('')}</tbody></table>`;
   preview(J[temSel]);
 }
 function preview(j) {
@@ -478,7 +498,7 @@ const TEM_URL = 'https://khovanhcm.github.io/xu-ly-bill-kdn-hcm/in-tem/';
 function temLink(J) {
   const a = $('bTemOpen');
   if (!J.length) { a.href = TEM_URL; a.setAttribute('aria-disabled', 'true'); a.style.opacity = .45; a.style.pointerEvents = 'none'; return; }
-  const d = {n:P.name, l:$('sLoai').value.trim() || P.name, t:Date.now(), j:J.map(j => S.tuyen[j.ma] ? [j.ma, j.so] : [j.ma, j.so, j.ten])};
+  const d = {n:P.name, l:$('sLoai').value.trim() || P.name, t:Date.now(), j:J.map(j => S.tuyen[j.ma] ? [j.ma, j.so, j.po, j.od] : [j.ma, j.so, j.po, j.od, j.ten])};
   const b = btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   a.href = TEM_URL + '#d=' + b; a.removeAttribute('aria-disabled'); a.style.opacity = ''; a.style.pointerEvents = '';
   a.textContent = `Mở trang in tem kiện (${J.reduce((x, j) => x + j.so, 0)} tem) ↗`;

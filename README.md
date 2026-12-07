@@ -14,7 +14,8 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 
 ## In tem kiện (trang riêng `in-tem/`)
 - Địa chỉ: https://khovanhcm.github.io/xu-ly-bill-kdn-hcm/in-tem/
-- Ở trang xử lý (mục 5) bấm **Mở trang in tem kiện**: danh sách kho + số kiện + loại hàng được gửi thẳng sang (qua link, và tự cập nhật khi cả 2 trang cùng mở trên GitHub).
+- Mỗi bill (điểm bán + PO) in số tem = số kiện (1/N … N/N). Cuối tem: mã QR + Mã OD (cột J sheet ĐMX) và Mã PO.
+- Ở trang xử lý (mục 5) bấm **Mở trang in tem kiện**: danh sách bill + số kiện + PO + OD + loại hàng được gửi thẳng sang (qua link, và tự cập nhật khi cả 2 trang cùng mở trên GitHub).
 - Chỉnh **khổ tem** (A5 ngang, A6 ngang, 150×100, 100×100, Tuỳ chỉnh) → bấm **In tất cả**. Khổ mới: thêm vào biến `PRESETS` trong `in-tem/index.html`.
 - In thẳng không hiện hộp thoại: lối tắt Chrome có ` --kiosk-printing`, máy in mặc định cùng khổ giấy, lề Không có.
 
@@ -30,5 +31,5 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 
 ## Dữ liệu
 - `tuyen.json`: từ Google Sheets "TUYẾN GNNB TGDĐ-ĐMX-AK-AVA", sheet "Tuyến Tổng hợp". Dạng `{"mã kho": [tên kho, KTT phụ trách, hình thức VC, tỉnh]}`.
-- Thư viện chạy offline trong `lib/` (SheetJS 0.18.5, JSZip 3.10.1, pdf-lib 1.17.1).
+- Thư viện chạy offline trong `lib/` (SheetJS 0.18.5, JSZip 3.10.1, pdf-lib 1.17.1, qrcode-generator 1.4.4).
 - Mã khách hàng theo NCC (sheet "3. DANH SÁCH ĐỐI TÁC": Mã Nhà Cung cấp, Tên) nằm trong biến `NCC` ở `index.html`; Tên người gửi = "Mã - Tên".
