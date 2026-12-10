@@ -13,6 +13,7 @@
    LAYOUT: logo trái trên, cột cài đặt + nhập file, bảng kết quả full width */
 :root{--bg:#12074f;--bg-ink:#fff;--bg-muted:#c9c2ee;--panel:#dbd6ef;--panel2:#eeebf8;--line:#c3bbe0;--ink:#17132e;--muted:#5a5478;--accent:#22105f;--ok:#137a43;--warn:#b4530a;--bad:#c0262d;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 input,select,textarea{color:#17132e;-webkit-text-fill-color:#17132e;caret-color:#17132e}
 input::placeholder{color:#8a84a8;-webkit-text-fill-color:#8a84a8}
 #sKho{-webkit-text-fill-color:#5a5478}
@@ -81,7 +82,7 @@ h2{margin:0 0 10px;font-size:16px;font-weight:600}
   </div>
 
   <div class="card">
-    <h2>Nhập 3 file</h2>
+    <h2 id="hFiles">Nhập 3 file</h2>
     <div class="drop">
       <div class="fileRow" id="rowX"><span class="num">1</span><b id="lX">File Excel Import</b><small id="nX">Chưa chọn file .xlsx</small><label class="btn">Chọn file<input type="file" id="fX" accept=".xlsx,.xls,.xlsm,.csv" hidden></label></div>
       <div class="fileRow" id="rowP"><span class="num">2</span><b id="lP">File nén PO</b><small id="nP">Chưa chọn file .zip (hoặc chọn nhiều PDF)</small><label class="btn">Chọn file<input type="file" id="fP" accept=".zip,.pdf" multiple hidden></label></div>
@@ -133,7 +134,7 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
       <span class="msg" id="dimMsg"></span>
     </div>
   </div>
-  <div class="mode">
+  <div class="mode" id="pdfMode">
     <span>Thứ tự PDF:</span>
     <label><input type="radio" name="pm" value="pair" checked> Từng đơn: PO rồi Hoá đơn</label>
     <label><input type="radio" name="pm" value="group"> Tất cả PO, rồi tất cả Hoá đơn</label>
@@ -267,9 +268,16 @@ const S = {tuyen:{}, byName:new Map(), byTail:new Map(), rows:[], groups:[], po:
    cols: chỉ số cột (A=0) trong file Excel Import. poName/hdName: cấu trúc tên file PDF (khớp theo phần sau dấu _ cuối). */
 /* Danh sách đối tác: sheet "3. DANH SÁCH ĐỐI TÁC". NCC chưa có yêu cầu riêng dùng cấu hình chung (theo MUTOSI). */
 const PARTNER_LIST = ['MUTOSI','SANAKY','TARA','SAO VIỆT','TITANI','MEGA HOME','SAKURA'];
-const BASE = {sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg:4, tinh:6, po:7, od:9, hd:10, sl:16},
+const BASE = {mode:'po', pdf:true, sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg:4, tinh:6, po:7, od:9, hd:10, sl:16},
   zipPO:'Partner_ManageOrder', zipHD:'Hoa_don_dien_tu', poName:'Tên Siêu thị_PO', hdName:'Ký hiệu Hoá đơn_Số Hoá đơn'};
-const CUSTOM = { MUTOSI: {} };
+/* Yêu cầu riêng từng NCC (sheet "1.DATA - YÊU CẦU"):
+   MUTOSI: 1 bill = điểm bán + PO; ghi chú thêm mục 2.15.5.
+   TARA: sheet "DMX kho lẻ" (B Số đơn hàng, C PO, E Mã kho nhận, I Tên SP, J SL); gộp các dòng cùng mã kho nhận thành 1 bill;
+         người nhận "QLST" - 0326147986; Trọng lượng = KG nhập × tổng SL; không có PDF. */
+const CUSTOM = {
+  MUTOSI: {noteTail:'- Hoàn Chứng từ về cho Quí - 83281 Kho 2393'},
+  TARA: {mode:'kho', pdf:false, sheet:'DMX kho lẻ', cols:{don:1, po:2, ma:4, sp:8, sl:9}, recv:{ten:'QLST', sdt:'0326147986'}, kgPerUnit:true}
+};
 const PARTNERS = Object.fromEntries(PARTNER_LIST.map(n => [n, {...BASE, ...(CUSTOM[n] || {}), name:n, own:!!CUSTOM[n], kh:(NCC[n] || [''])[0]}]));
 let P = PARTNERS.MUTOSI;
 const FIELDS = ['sUsed','sSdt','sMaKH','sTenGui','sLoai'];
@@ -297,6 +305,13 @@ function applyPartner(id) {
   $('lP').textContent = `File nén ${P.zipPO} (PO)`;
   $('lH').textContent = `File nén ${P.zipHD} (Hoá đơn)`;
   $('ruleX').textContent = `Excel (${P.name}): đọc sheet "${P.sheet}" (không có thì sheet đầu). ${L(c.chuoi)} Chuỗi · ${L(c.diem)} Tên điểm bán · ${L(c.lh)} Liên hệ (used - Họ tên - SĐT) · ${L(c.tg)} Thời gian gửi · ${L(c.tinh)} Tỉnh · ${L(c.po)} PO · ${L(c.od)} Mã OD · ${L(c.hd)} Số HĐ · ${L(c.sl)} Số lượng. Dòng không có PO hoặc số lượng không phải số bị bỏ qua.`;
+  if (P.mode === 'kho') $('ruleX').textContent = `Excel (${P.name}): đọc sheet "${P.sheet}" (không có thì sheet đầu). ${L(c.don)} Số đơn hàng · ${L(c.po)} PO · ${L(c.ma)} Mã kho nhận · ${L(c.sp)} Tên sản phẩm · ${L(c.sl)} Số lượng. Các dòng cùng mã kho nhận gộp thành 1 bill. Người nhận ${P.recv.ten} - ${P.recv.sdt}. Trọng lượng bill = KG/SP × tổng SL.`;
+  ['rowP','rowH','bPdf','pdfMode'].forEach(id => $(id).hidden = !P.pdf);
+  $('ruleP').hidden = !P.pdf;
+  $('bTpl').textContent = P.mode === 'kho' ? 'Tải file mẫu (Mã kho, Kiện, KG/SP, D, R, C)' : 'Tải file mẫu (PO, Kiện, KG, D, R, C)';
+  $('hFiles').textContent = P.pdf ? 'Nhập 3 file' : 'Nhập file Excel';
+  $('fDate').parentElement.hidden = P.mode === 'kho';
+  $('bKg').previousSibling.textContent = P.kgPerUnit ? 'KG / 1 sản phẩm' : 'Trọng lượng (kg)';
   $('ruleP').textContent = `PDF: file PO tên "${P.poName}", file HĐ tên "${P.hdName}": khớp theo phần sau dấu _ cuối (bỏ số 0 đầu). Mỗi trang được đưa về khổ A4, giữ tỉ lệ.`;
   /* đổi NCC: xoá file đã nạp để không lẫn dữ liệu */
   S.rows = []; S.groups = []; S.po = []; S.hd = [];
@@ -353,6 +368,14 @@ async function readExcel(file) {
   const name = wb.SheetNames.find(n => norm(n) === norm(P.sheet)) || wb.SheetNames[0], c = P.cols;
   const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:false, defval:''});
   const rows = [];
+  if (P.mode === 'kho') {
+    aoa.forEach((r, i) => {
+      const g = k => String(r[c[k]] ?? '').trim(), ma = g('ma').replace(/\.0+$/, ''), sl = toNum(r[c.sl]);
+      if (!ma || !/\d/.test(ma) || isNaN(sl)) return;
+      rows.push({line:i + 1, diem:ma, ma, don:g('don'), po:g('po'), sp:g('sp'), sl, chuoi:'', lh:'', tg:'', tinh:'', od:'', hd:''});
+    });
+    return {rows, sheet:name};
+  }
   aoa.forEach((r, i) => {
     const po = String(r[c.po] || '').trim(), sl = toNum(r[c.sl]);
     if (!po || isNaN(sl)) return;
@@ -396,26 +419,35 @@ function build() {
   const map = new Map();
   for (const r of S.rows) {
     if (f && r.tg !== f) continue;
-    const key = r.diem + '|' + r.po;
+    const key = P.mode === 'kho' ? r.ma : r.diem + '|' + r.po;
     let g = map.get(key);
-    if (!g) { g = {diem:r.diem, chuoi:r.chuoi, tinh:r.tinh, tg:r.tg, po:r.po, hd:[], od:[], sl:0, lh:'', line:r.line}; map.set(key, g); }
+    if (!g) { g = {key, diem:r.diem, chuoi:r.chuoi, tinh:r.tinh, tg:r.tg, po:r.po, pos:[], don:[], sp:new Map(), hd:[], od:[], sl:0, lh:'', line:r.line, ma0:r.ma || ''}; map.set(key, g); }
+    if (r.po && !g.pos.includes(r.po)) g.pos.push(r.po);
+    if (r.don && !g.don.includes(r.don)) g.don.push(r.don);
+    if (r.sp) g.sp.set(r.sp, (g.sp.get(r.sp) || 0) + r.sl);
     if (r.hd && !g.hd.includes(r.hd)) g.hd.push(r.hd);
     if (r.od && !g.od.includes(r.od)) g.od.push(r.od);
     g.sl += r.sl; if (!g.lh && r.lh) g.lh = r.lh;
   }
-  const old = new Map(S.groups.map(g => [g.diem + '|' + g.po, g]));
+  const old = new Map(S.groups.map(g => [g.key, g]));
   S.groups = [...map.values()].map(g => {
-    const c = splitContact(g.lh), o = old.get(g.diem + '|' + g.po) || {};
-    return {...g, ten:c.ten, sdt:c.sdt, ma:o.ma || findKho(g.diem), kien:o.kien || '1', kg:o.kg || '', dai:o.dai || '', rong:o.rong || '', cao:o.cao || ''};
+    const c = P.recv ? P.recv : splitContact(g.lh), o = old.get(g.key) || {};
+    if (P.mode === 'kho') { g.po = g.pos.join(', '); const t = S.tuyen[g.ma0]; g.diem = t ? g.ma0 + ' - ' + t[0] : g.ma0; }
+    return {...g, ten:c.ten, sdt:c.sdt, ma:o.ma || g.ma0 || findKho(g.diem), kien:o.kien || '1', kg:o.kg || '', dai:o.dai || '', rong:o.rong || '', cao:o.cao || ''};
   });
   render();
 }
 function ktt(ma) { const t = S.tuyen[ma]; return t ? t[1] : ''; }
-function note(g) { return `PO: ${g.po} - Số Hoá đơn: ${g.hd.join(', ')} - Tổng sản phẩm: ${g.sl.toLocaleString('vi-VN')} - Kho TT Phát cuối: ${ktt(g.ma) || '(chưa xác định)'}`; }
+function note(g) {
+  if (P.mode === 'kho') { const sp = [...g.sp].map(([n, q]) => g.sp.size > 1 ? `${n} (${q.toLocaleString('vi-VN')})` : n).join(', ');
+    return `Số Đơn hàng: ${g.don.join(', ')} - PO: ${g.po} - Tổng ${g.sl.toLocaleString('vi-VN')} - Sản phẩm ${sp}`; }
+  return noteMain(g) + (P.noteTail ? ' ' + P.noteTail : '');
+}
+function noteMain(g) { return `PO: ${g.po} - Số Hoá đơn: ${g.hd.join(', ')} - Tổng sản phẩm: ${g.sl.toLocaleString('vi-VN')} - Kho TT Phát cuối: ${ktt(g.ma) || '(chưa xác định)'}`; }
 
 function render() {
   const G = S.groups;
-  if (!G.length) { $('tbl').innerHTML = '<p class="empty">' + (S.rows.length ? 'Không có dòng nào theo bộ lọc.' : 'Không đọc được dòng dữ liệu nào (cần cột H có PO và cột Q là số).') + '</p>'; $('kpis').innerHTML = ''; ['bPdf','bXls','bTem'].forEach(b => $(b).disabled = true); return; }
+  if (!G.length) { $('tbl').innerHTML = '<p class="empty">' + (S.rows.length ? 'Không có dòng nào theo bộ lọc.' : (P.mode === 'kho' ? 'Không đọc được dòng dữ liệu nào (cần cột E có mã kho nhận và cột J là số).' : 'Không đọc được dòng dữ liệu nào (cần cột H có PO và cột Q là số).')) + '</p>'; $('kpis').innerHTML = ''; ['bPdf','bXls','bTem'].forEach(b => $(b).disabled = true); return; }
   let mPo = 0, mHd = 0, mKho = 0, mPh = 0;
   const body = G.map((g, i) => {
     const po = matchPdf(S.po, g.po, g.diem), hd = g.hd.flatMap(h => matchPdf(S.hd, h));
@@ -424,16 +456,16 @@ function render() {
     const k = ktt(g.ma); if (!k) mKho++; if (!g.ten || !g.sdt) mPh++;
     const tagP = !S.po.length ? '<span class="tag warn">chưa nạp</span>' : po.length ? `<span class="tag ok">${po.length} file</span>` : '<span class="tag bad">thiếu</span>';
     const tagH = !S.hd.length ? '<span class="tag warn">chưa nạp</span>' : !hdMiss.length ? `<span class="tag ok">${hd.length} file</span>` : `<span class="tag bad">thiếu ${hdMiss.length}</span>`;
-    return `<tr><td class="n">${i + 1}</td><td>${esc(g.diem)}<br><small style="color:var(--muted)">${esc(g.chuoi)} · ${esc(g.tinh)} · ${esc(g.tg)}</small></td>
+    return `<tr><td class="n">${i + 1}</td><td>${esc(g.diem)}${P.mode === 'kho' ? '' : `<br><small style="color:var(--muted)">${esc(g.chuoi)} · ${esc(g.tinh)} · ${esc(g.tg)}</small>`}</td>
       <td><input data-i="${i}" value="${esc(g.ma)}" aria-label="Mã kho dòng ${i + 1}"></td><td>${k ? esc(k) : '<span class="tag bad">không có tuyến</span>'}</td>
-      <td>${esc(g.po)}<br><small style="color:var(--muted)">OD: ${esc(g.od.join(', ') || '—')}</small></td><td>${esc(g.hd.join(', '))}</td><td class="n">${g.sl.toLocaleString('vi-VN')}</td>
+      ${P.mode === 'kho' ? `<td>${esc(g.po)}<br><small style="color:var(--muted)">ĐH: ${esc(g.don.join(', ') || '—')}</small></td><td>${esc([...g.sp].map(([n, q]) => n + ' (' + q + ')').join(', '))}</td>` : `<td>${esc(g.po)}<br><small style="color:var(--muted)">OD: ${esc(g.od.join(', ') || '—')}</small></td><td>${esc(g.hd.join(', '))}</td>`}<td class="n">${g.sl.toLocaleString('vi-VN')}</td>
       <td>${esc(g.ten) || '<span class="tag bad">trống</span>'}<br><small>${esc(g.sdt) || '<span class="tag bad">không có SĐT</span>'}</small></td>
       ${DIMF.map(f => `<td><input class="s${g[f] === '' ? ' miss' : ''}" data-i="${i}" data-f="${f}" value="${esc(g[f])}" inputmode="decimal" aria-label="${DIML[f]} dòng ${i + 1}"></td>`).join('')}
-      <td>${tagP}</td><td>${tagH}</td></tr>`;
+      ${P.pdf ? `<td>${tagP}</td><td>${tagH}</td>` : ''}</tr>`;
   }).join('');
-  $('tbl').innerHTML = `<table><thead><tr><th>#</th><th>Điểm bán</th><th>Mã kho</th><th>Kho TT phát cuối</th><th>PO</th><th>Số HĐ</th><th>SL</th><th>Người nhận</th><th>Kiện</th><th>KG</th><th>Dài</th><th>Rộng</th><th>Cao</th><th>PDF PO</th><th>PDF HĐ</th></tr></thead><tbody>${body}</tbody></table>`;
+  $('tbl').innerHTML = `<table><thead><tr><th>#</th><th>Điểm bán</th><th>Mã kho</th><th>Kho TT phát cuối</th><th>${P.mode === 'kho' ? 'PO / Số đơn hàng' : 'PO'}</th><th>${P.mode === 'kho' ? 'Sản phẩm' : 'Số HĐ'}</th><th>SL</th><th>Người nhận</th><th>Kiện</th><th>${P.kgPerUnit ? 'KG/SP' : 'KG'}</th><th>Dài</th><th>Rộng</th><th>Cao</th>${P.pdf ? '<th>PDF PO</th><th>PDF HĐ</th>' : ''}</tr></thead><tbody>${body}</tbody></table>`;
   const sl = G.reduce((a, g) => a + g.sl, 0);
-  const K = [[G.length, 'bill (điểm bán + PO)'], [sl.toLocaleString('vi-VN'), 'tổng sản phẩm'], [mKho, 'thiếu Kho TT', mKho], [mPh, 'thiếu tên/SĐT nhận', mPh]];
+  const K = [[G.length, P.mode === 'kho' ? 'bill (gộp theo mã kho nhận)' : 'bill (điểm bán + PO)'], [sl.toLocaleString('vi-VN'), 'tổng sản phẩm'], [mKho, 'thiếu Kho TT', mKho], [mPh, 'thiếu tên/SĐT nhận', mPh]];
   const mDim = G.filter(g => DIMF.some(f => g[f] === '')).length; K.push([mDim, 'thiếu kiện/KG/kích thước', mDim]);
   if (S.po.length) K.push([mPo, 'thiếu PDF PO', mPo]); if (S.hd.length) K.push([mHd, 'thiếu PDF HĐ', mHd]);
   $('kpis').innerHTML = K.map(k => `<div class="kpi ${k[2] ? 'bad' : ''}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
@@ -523,7 +555,14 @@ function bulk(all) {
 $('bFill').addEventListener('click', () => bulk(false));
 $('bAll').addEventListener('click', () => { if (S.groups.length) bulk(true); });
 $('bTpl').addEventListener('click', () => {
-  const ws = XLSX.utils.aoa_to_sheet([['PO', 'Điểm bán', 'Số kiện', 'Trọng lượng (kg)', 'Chiều dài (cm)', 'Chiều rộng (cm)', 'Chiều cao (cm)'], ...S.groups.map(g => [g.po, g.diem, ...DIMF.map(f => numOr(g[f]))])]);
+  const kgH = P.kgPerUnit ? 'Trọng lượng 1 SP (kg)' : 'Trọng lượng (kg)';
+  if (P.mode === 'kho') {
+    const ws = XLSX.utils.aoa_to_sheet([['Mã kho', 'PO', 'Số kiện', kgH, 'Chiều dài (cm)', 'Chiều rộng (cm)', 'Chiều cao (cm)'], ...S.groups.map(g => [g.ma, g.po, ...DIMF.map(f => numOr(g[f]))])]);
+    ws['!cols'] = [{wch:10}, {wch:30}, {wch:9}, {wch:20}, {wch:14}, {wch:14}, {wch:14}];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Kien_KG_KichThuoc');
+    save(`Mau_Kien_KG_${P.name}_${stamp()}.xlsx`, xlsxBlob(wb)); return;
+  }
+  const ws = XLSX.utils.aoa_to_sheet([['PO', 'Điểm bán', 'Số kiện', kgH, 'Chiều dài (cm)', 'Chiều rộng (cm)', 'Chiều cao (cm)'], ...S.groups.map(g => [g.po, g.diem, ...DIMF.map(f => numOr(g[f]))])]);
   ws['!cols'] = [{wch:20}, {wch:40}, {wch:9}, {wch:16}, {wch:14}, {wch:14}, {wch:14}];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Kien_KG_KichThuoc');
   save(`Mau_Kien_KG_${P.name}_${stamp()}.xlsx`, xlsxBlob(wb));
@@ -534,14 +573,15 @@ $('fDim').addEventListener('change', async e => {
   try {
     const wb = XLSX.read(await file.arrayBuffer(), {type:'array'});
     const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:false, defval:''});
-    const hi = aoa.findIndex(r => r.some(c => /\bpo\b/.test(norm(c)))); if (hi < 0) throw new Error('không thấy cột PO');
+    const keyRe = P.mode === 'kho' ? /\bma kho\b|kho nhan/ : /\bpo\b/;
+    const hi = aoa.findIndex(r => r.some(c => keyRe.test(norm(c)))); if (hi < 0) throw new Error(P.mode === 'kho' ? 'không thấy cột Mã kho' : 'không thấy cột PO');
     const h = aoa[hi].map(norm), col = re => h.findIndex(x => re.test(x));
-    const ci = {po:col(/\bpo\b/), diem:col(/diem ban|sieu thi|ten shop|kho nhan/), kien:col(/kien/), kg:col(/trong luong|\bkg\b/), dai:col(/\bdai\b/), rong:col(/\brong\b/), cao:col(/\bcao\b/)};
+    const ci = {po:col(keyRe), diem:col(/diem ban|sieu thi|ten shop|kho nhan/), kien:col(/kien/), kg:col(/trong luong|\bkg\b/), dai:col(/\bdai\b/), rong:col(/\brong\b/), cao:col(/\bcao\b/)};
     if (DIMF.every(f => ci[f] < 0)) throw new Error('không thấy cột Số kiện / Trọng lượng / Dài / Rộng / Cao');
     let hit = 0, cells = 0; const miss = [];
     for (const r of aoa.slice(hi + 1)) {
       const po = an(r[ci.po]); if (!po) continue;
-      let gs = S.groups.filter(g => an(g.po) === po);
+      let gs = S.groups.filter(g => P.mode === 'kho' ? an(g.ma) === po : an(g.po) === po);
       if (gs.length > 1 && ci.diem >= 0 && String(r[ci.diem]).trim()) { const d = norm(r[ci.diem]); const g2 = gs.filter(g => norm(g.diem) === d); if (g2.length) gs = g2; }
       if (!gs.length) { miss.push(String(r[ci.po]).trim()); continue; }
       hit++;
@@ -569,7 +609,8 @@ function makeBill() {
   if (miss.length) { say('Nhập thêm: ' + miss.join(', ') + ' (ô Thông tin gửi).', 'err'); return null; }
   const thieu = S.groups.filter(g => DIMF.some(f => g[f] === '' || isNaN(toNum(g[f]))));
   if (thieu.length) { say(`Còn ${thieu.length} bill thiếu hoặc sai Số kiện / Trọng lượng / Kích thước (ô viền đỏ). Gán hoặc import ở mục "Số kiện · Trọng lượng · Kích thước".`, 'err'); return null; }
-  const rows = S.groups.map(g => { const n = note(g); return [numOr(s.sUsed), s.sSdt, numOr(s.sMaKH), 561, g.diem, '', '', g.ten, g.sdt, toNum(g.kien), toNum(g.kg), toNum(g.dai), toNum(g.rong), toNum(g.cao), 105, 1, n, 1, 0, n, 5, numOr(s.sMaKH), s.sTenGui, '', '', g.po]; });
+  const rows = S.groups.map(g => { const n = note(g), kg = P.kgPerUnit ? Math.round(toNum(g.kg) * g.sl * 1000) / 1000 : toNum(g.kg);
+    return [numOr(s.sUsed), s.sSdt, numOr(s.sMaKH), 561, P.mode === 'kho' ? numOr(g.ma) : g.diem, '', '', g.ten, g.sdt, toNum(g.kien), kg, toNum(g.dai), toNum(g.rong), toNum(g.cao), 105, 1, n, 1, 0, n, 5, numOr(s.sMaKH), s.sTenGui, '', '', g.po]; });
   const ws = XLSX.utils.aoa_to_sheet([HEAD, ...rows]);
   for (let r = 1; r <= rows.length; r++) for (const c of [1, 8]) { const a = XLSX.utils.encode_cell({r, c}); if (ws[a]) { ws[a].t = 's'; ws[a].v = String(ws[a].v); ws[a].z = '@'; } }
   ws['!cols'] = HEAD.map((h, i) => ({wch: [4, 19].includes(i) ? 40 : [16].includes(i) ? 60 : 14}));

@@ -30,6 +30,10 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 - Chọn NCC ở góc phải trên. Mỗi NCC có cấu hình riêng (sheet, cột Excel, tên file PDF, Mã KH mặc định) trong biến `PARTNERS` ở `index.html`; Thông tin gửi được nhớ riêng theo từng NCC.
 - Danh sách NCC lấy theo sheet "3. DANH SÁCH ĐỐI TÁC" (biến `PARTNER_LIST`). NCC chưa có yêu cầu riêng dùng cấu hình chung `BASE` (như MUTOSI); NCC có yêu cầu riêng khai báo trong `CUSTOM`.
 
+## Yêu cầu riêng theo NCC (biến `CUSTOM` trong `index.html`)
+- **MUTOSI**: sheet "ĐMX", 1 bill = điểm bán + PO, gộp PDF PO + HĐ; ghi chú thêm "- Hoàn Chứng từ về cho Quí - 83281 Kho 2393".
+- **TARA**: sheet "DMX kho lẻ" (B Số đơn hàng, C PO, E Mã kho nhận, I Tên SP, J SL). Các dòng cùng mã kho nhận gộp 1 bill; Kho nhận = mã kho; người nhận QLST - 0326147986; Trọng lượng = KG/1 SP × tổng SL; ghi chú "Số Đơn hàng: … - PO: … - Tổng … - Sản phẩm …"; không có PDF.
+
 ## Dữ liệu
 - `tuyen.json`: từ Google Sheets "TUYẾN GNNB TGDĐ-ĐMX-AK-AVA", sheet "Tuyến Tổng hợp". Dạng `{"mã kho": [tên kho, KTT phụ trách, hình thức VC, tỉnh]}`.
 - Thư viện chạy offline trong `lib/` (SheetJS 0.18.5, JSZip 3.10.1, pdf-lib 1.17.1, qrcode-generator 1.4.4).
