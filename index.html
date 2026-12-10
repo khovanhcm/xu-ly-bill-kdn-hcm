@@ -929,7 +929,9 @@ $('bTXls').addEventListener('click', () => {
 /* Ghi thẳng lên Google Sheet: chỉ có ở trang ghim trên Claude (dùng kết nối Google Sheets của người xem) */
 let MCP = null;
 (window.claude && claude.use ? claude.use('mcp') : Promise.resolve(null)).then(m => { MCP = m; }).catch(() => {});
-try { $('gsUrl').value = localStorage.getItem('kdn2027_gs_url') || ''; $('gsTok').value = localStorage.getItem('kdn2027_gs_tok') || ''; } catch (e) {}
+const GS_URL = 'https://script.google.com/macros/s/AKfycbw5MevrHw81dOTv76K16gqdF5gkEsqmXhoOj0-mKEPoYNB3TUOrE5pKIQksve0FaDSjjA/exec';  /* Apps Script "Tracking KDN HCM 2027 - Ghi tu dong" */
+$('gsUrl').value = GS_URL;
+try { $('gsUrl').value = localStorage.getItem('kdn2027_gs_url') || GS_URL; $('gsTok').value = localStorage.getItem('kdn2027_gs_tok') || ''; } catch (e) {}
 ['gsUrl','gsTok'].forEach(id => $(id).addEventListener('input', () => { try { localStorage.setItem('kdn2027_gs_url', $('gsUrl').value.trim()); localStorage.setItem('kdn2027_gs_tok', $('gsTok').value.trim()); } catch (e) {} }));
 const pairKey = (po, bill) => an(po) + '|' + an(bill);
 /* Ghi qua Apps Script (bản GitHub): script tự bỏ dòng trùng (PO + Mã bill) và ghi nối tiếp */
@@ -945,6 +947,7 @@ const mcpMsg = e => ({needs_reauth:'Kết nối Google Sheets đã hết hạn: 
 $('bTWrite').addEventListener('click', async () => {
   const id = sheetId($('tUrl').value), tab = $('tTab').value.trim() || 'MẪU'; if (!id || !T.rows.length) return;
   const useGs = !MCP && /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test($('gsUrl').value.trim());
+  if (!MCP && useGs && !$('gsTok').value.trim()) { $('gsBox').open = true; tSay('Nhập Mã bảo vệ 1 lần ở mục "Cài đặt ghi tự động" bên dưới (trang nhớ trên máy này), rồi bấm lại.', 'err'); $('gsTok').focus(); return; }
   if (!MCP && !useGs) { $('gsBox').open = true; tSay('Bản GitHub cần cài ghi tự động 1 lần: dán Link Web App + Mã bảo vệ ở mục bên dưới (hướng dẫn trong apps-script/Code.gs). Hoặc dùng trang ghim trên Claude.', 'err'); return; }
   const btn = $('bTWrite'); btn.disabled = true;
   const q = `'${tab.replace(/'/g, "''")}'`;
