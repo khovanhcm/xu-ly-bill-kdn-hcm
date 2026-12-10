@@ -139,6 +139,8 @@ td button{font:inherit;border:0;background:transparent;color:var(--bad);cursor:p
 .qr svg{height:100%;width:auto;display:block}
 .odb .w{height:22%;width:100%;flex:none}
 .pob{flex:1;display:flex;flex-direction:column;border-left:calc(.6mm*var(--k,1)) solid #000;padding-left:calc(2.5mm*var(--k,1))}
+.odb+.pob{}
+.c-bot>.pob:first-child{border-left:0;padding-left:0}
 .pob .w.cap{height:28%;align-items:flex-start}.pob .w.val{flex:1;align-items:flex-start}
 .c-loai .v{text-transform:uppercase;letter-spacing:.05em}
 .c-ngay .v,.c-lt .v,.c-ten .v{font-weight:700}
@@ -238,9 +240,11 @@ function labelEl(j, i) {
   const sk = mk('c c-sk', ''), tot = document.createElement('span'); tot.className = 'tot'; tot.textContent = '/' + j.so; sk.append(String(i), tot);
   mk('c c-ten', j.ten);
   const bot = document.createElement('div'); bot.className = 'c c-bot'; g.appendChild(bot);
-  const odb = document.createElement('div'); odb.className = 'odb'; bot.appendChild(odb);
-  const qr = document.createElement('div'); qr.className = 'qr'; qr.innerHTML = qrSvg(j.od); odb.appendChild(qr);
-  mk('w odt', j.od || '', odb);
+  if (j.od) {  /* không có Mã OD (VD TARA): bỏ QR, Mã PO chiếm cả dòng */
+    const odb = document.createElement('div'); odb.className = 'odb'; bot.appendChild(odb);
+    const qr = document.createElement('div'); qr.className = 'qr'; qr.innerHTML = qrSvg(j.od); odb.appendChild(qr);
+    mk('w odt', j.od, odb);
+  }
   const pob = document.createElement('div'); pob.className = 'pob'; bot.appendChild(pob);
   mk('w cap', 'MÃ PO', pob); mk('w val', j.po || '', pob);
   return L;
