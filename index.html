@@ -314,7 +314,7 @@ const BASE = {mode:'po', pdf:true, sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg
          người nhận "QLST" - 0326147986; Trọng lượng = KG nhập × tổng SL; không có PDF. */
 const CUSTOM = {
   MUTOSI: {noteTail:'- Hoàn Chứng từ về cho Quí - 83281 Kho 2393'},
-  TARA: {mode:'kho', pdf:false, sheet:'DMX kho lẻ', cols:{don:1, po:2, ma:4, sp:8, sl:9}, recv:{ten:'QLST', sdt:'0326147986'}, kgPerUnit:true}
+  TARA: {mode:'kho', pdf:false, sheet:'DMX kho lẻ', cols:{don:1, po:2, ma:4, sp:8, sl:9}, recv:{ten:'QLST', sdt:'0326147986'}, kgPerUnit:true, temBySl:true}  /* tạm thời: số tem = tổng sản phẩm */
 };
 const byNorm = (o, n) => { const k = Object.keys(o).find(x => norm(x) === norm(n)); return k ? o[k] : undefined; };
 let PARTNERS = {};
@@ -547,11 +547,13 @@ $('tbl').addEventListener('change', e => { const i = e.target.dataset.i; if (i =
 /* ---------- In tem kiện: dữ liệu lấy thẳng từ bảng (giống trang in-tem-kien) ---------- */
 let temSel = 0;
 const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
+/* Số tem của 1 bill: theo Số kiện; NCC có temBySl (TARA, tạm thời) = tổng sản phẩm */
+const temKien = g => P.temBySl ? Math.max(1, Math.round(g.sl)) : (toNum(g.kien) > 0 ? Math.round(toNum(g.kien)) : 1);
 function temJobs() {
   const loai = $('sLoai').value.trim() || P.name;
   return S.groups.filter(g => g.ma).map(g => { const t = S.tuyen[g.ma];
     return {ma:g.ma, ten:t ? t[0] : g.diem, lt:t ? (String(t[2]).trim().toUpperCase() === 'GNNB' ? String(t[1]).replace(/^\s*\d+\s*-\s*/, '') : 'Nhất Tín') : '—',
-      so:toNum(g.kien) > 0 ? Math.round(toNum(g.kien)) : 1, loai, po:g.po, od:g.od.join(', ')}; });
+      so:temKien(g), loai, po:g.po, od:g.od.join(', ')}; });
 }
 function qrSvg(t) { if (!t || !window.qrcode) return ''; try { const q = qrcode(0, 'M'); q.addData(String(t)); q.make(); return q.createSvgTag({cellSize:1, margin:0, scalable:true}); } catch (e) { return ''; } }
 /* Tem: loại hàng · ngày · lộ trình · SỐ KIỆN · mã kho · i/N · tên kho · QR + Mã OD · Mã PO */
@@ -732,7 +734,7 @@ window.addEventListener('message', ev => {
 
 $('bTem').addEventListener('click', () => {
   const s = set(), m = new Map(), bad = [];
-  for (const g of S.groups) { if (!g.ma) { bad.push(g.diem); continue; } m.set(g.ma, (m.get(g.ma) || 0) + (toNum(g.kien) > 0 ? toNum(g.kien) : 1)); }
+  for (const g of S.groups) { if (!g.ma) { bad.push(g.diem); continue; } m.set(g.ma, (m.get(g.ma) || 0) + temKien(g)); }
   if (!m.size) { say('Chưa có mã kho nào: nhập Mã kho ở bảng trước.', 'err'); return; }
   const ws = XLSX.utils.aoa_to_sheet([['Mã kho', 'Số kiện', 'Loại hàng hoá'], ...[...m].map(([k, n]) => [k, n, s.sLoai || P.name])]);
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Danh sach in');
