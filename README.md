@@ -36,7 +36,7 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 
 ## Cập nhật Tracking (mục 6)
 - Nạp file PDF chứng từ vận chuyển (tải từ Logistic; nhiều file hoặc .zip): trang đọc Mã bill TD, Ngày gửi, Mã kho nhận, PO, HĐ, TL, Hạn PO, Số kiện, địa chỉ; ghép với Excel Import cùng PO → **mỗi PO 1 dòng** Tracking 37 cột (bill gộp nhiều PO được tách ra) theo mẫu "THEO DÕI TRACKING KINH DOANH NGOÀI HCM".
-- Bản GitHub: **Copy dòng** rồi dán vào file Tracking của NCC, hoặc **Tải Excel dòng Tracking**. Trang ghim trên Claude có thêm **Ghi lên file Tracking** (qua kết nối Google Sheets, bỏ bill đã có).
+- **Ghi lên file Tracking**: tự ghi nối tiếp, bỏ dòng đã có (trùng PO + Mã bill). Trang ghim trên Claude ghi qua kết nối Google Sheets. Bản GitHub ghi qua Google Apps Script `apps-script/Code.gs` (cài 1 lần theo hướng dẫn đầu file, dán Link Web App + Mã bảo vệ ở mục 6 → "Cài đặt ghi tự động"). Vẫn có Copy dòng / Tải Excel dự phòng.
 - Link file Tracking từng NCC: biến `TRACK` trong `index.html` (sửa được trên trang).
 
 ## Dữ liệu

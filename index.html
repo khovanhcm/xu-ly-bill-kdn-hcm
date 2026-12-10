@@ -249,12 +249,18 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
   <p class="note">Trang đọc từng trang chứng từ: Mã bill (TD), Ngày gửi, Mã kho nhận, PO, Số HĐ, TL, Hạn PO, Số kiện, địa chỉ; ghép với dòng Excel Import cùng PO (OD, HĐ, sản phẩm, số lượng) → <b>mỗi PO 1 dòng Tracking</b> (bill gộp nhiều PO được tách ra; TL ghi ở dòng PO đầu của bill). Bill đã có trên Tracking (cột MÃ BILL GIAO HÀNG) sẽ bỏ qua.</p>
   <div class="kpis" id="tKpi"></div>
   <div class="out">
-    <button class="btn primary" id="bTWrite" type="button" hidden disabled>Ghi lên file Tracking</button>
+    <button class="btn primary" id="bTWrite" type="button" disabled>Ghi lên file Tracking</button>
     <button class="btn" id="bTCopy" type="button" disabled>Copy dòng (dán vào Tracking)</button>
     <button class="btn" id="bTXls" type="button" disabled>Tải Excel dòng Tracking</button>
     <a class="btn" id="tOpen" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Mở file Tracking ↗</a>
   </div>
   <div class="msg" id="tMsg"></div>
+  <details id="gsBox" style="margin:6px 0 10px;font-size:13px">
+    <summary style="cursor:pointer;font-weight:600">Cài đặt ghi tự động cho bản GitHub (làm 1 lần mỗi máy)</summary>
+    <p class="note" style="margin:6px 0">Trang ghim trên Claude ghi bằng kết nối Google Sheets, không cần cài. Bản GitHub ghi qua Google Apps Script của bạn: dán <b>Link Web App</b> và <b>Mã bảo vệ</b> (hướng dẫn trong file <a href="https://github.com/khovanhcm/xu-ly-bill-kdn-hcm/blob/main/apps-script/Code.gs" target="_blank" rel="noopener">apps-script/Code.gs</a>).</p>
+    <div class="row2"><div class="f"><label for="gsUrl">Link Web App (https://script.google.com/macros/s/…/exec)</label><input id="gsUrl" autocomplete="off"></div>
+    <div class="f"><label for="gsTok">Mã bảo vệ</label><input id="gsTok" type="password" autocomplete="off"></div></div>
+  </details>
   <div class="scroll" id="tTbl"></div>
 </section>
 
@@ -895,6 +901,7 @@ function tRender() {
   $('tKpi').innerHTML = [[B.length, 'chứng từ đọc được'], [T.rows.length, 'dòng Tracking'], [T.noMatch || 0, 'PO không có trong Excel Import', T.noMatch], [T.bad || 0, 'trang không đọc được', T.bad]]
     .map(k => `<div class="kpi ${k[2] ? 'bad' : ''}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
   $('bTCopy').disabled = $('bTXls').disabled = !T.rows.length; $('bTWrite').disabled = !T.rows.length || !sheetId($('tUrl').value);
+  $('bTWrite').textContent = T.rows.length ? `Ghi ${T.rows.length} dòng lên file Tracking` : 'Ghi lên file Tracking';
   if (!B.length) { $('tTbl').innerHTML = ''; return; }
   $('tTbl').innerHTML = `<table><thead><tr><th>Mã bill (TD)</th><th>Ngày gửi</th><th>Kho nhận</th><th>PO</th><th class="n">TL (kg)</th><th>Hạn PO</th><th class="n">Kiện</th><th class="n">PO khớp Excel</th></tr></thead><tbody>${B.map(b => `<tr><td><b>${esc(b.code)}</b></td><td>${esc(b.ngay)} ${esc(b.gio)}</td><td>${esc(b.ma)}<br><small style="color:var(--muted)">${esc(S.tuyen[b.ma] ? S.tuyen[b.ma][0] : b.tenKho)}</small></td><td>${esc(b.pos.join(', ') || '—')}</td><td class="n">${esc(b.tl)}</td><td>${esc(b.hanPo)}</td><td class="n">${b.so}/${b.tong_kien}</td><td class="n">${b.lines ? b.lines : '<span class="tag warn">0</span>'}</td></tr>`).join('')}</tbody></table>`;
 }
@@ -921,26 +928,42 @@ $('bTXls').addEventListener('click', () => {
 });
 /* Ghi thẳng lên Google Sheet: chỉ có ở trang ghim trên Claude (dùng kết nối Google Sheets của người xem) */
 let MCP = null;
-(window.claude && claude.use ? claude.use('mcp') : Promise.resolve(null)).then(m => { MCP = m; $('bTWrite').hidden = !m; }).catch(() => {});
+(window.claude && claude.use ? claude.use('mcp') : Promise.resolve(null)).then(m => { MCP = m; }).catch(() => {});
+try { $('gsUrl').value = localStorage.getItem('kdn2027_gs_url') || ''; $('gsTok').value = localStorage.getItem('kdn2027_gs_tok') || ''; } catch (e) {}
+['gsUrl','gsTok'].forEach(id => $(id).addEventListener('input', () => { try { localStorage.setItem('kdn2027_gs_url', $('gsUrl').value.trim()); localStorage.setItem('kdn2027_gs_tok', $('gsTok').value.trim()); } catch (e) {} }));
+const pairKey = (po, bill) => an(po) + '|' + an(bill);
+/* Ghi qua Apps Script (bản GitHub): script tự bỏ dòng trùng (PO + Mã bill) và ghi nối tiếp */
+async function gsWrite(id, tab, rows, dry) {
+  const url = $('gsUrl').value.trim();
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({token:$('gsTok').value.trim(), spreadsheetId:id, tab, rows, dry:!!dry})});
+  const d = await r.json().catch(() => null); if (!d) throw new Error('Apps Script không trả kết quả (kiểm tra link Web App, quyền "Bất kỳ ai")');
+  if (!d.ok) throw new Error(d.error || 'Apps Script báo lỗi'); return d;
+}
 const mcpMsg = e => ({needs_reauth:'Kết nối Google Sheets đã hết hạn: kết nối lại trong claude.ai → Cài đặt → Connectors.', server_not_connected:'Chưa kết nối Google Sheets: thêm trong claude.ai → Cài đặt → Connectors.',
   not_in_manifest:'Trang chưa được cho phép dùng Google Sheets.', approval_required:'Cần bạn cho phép trang dùng Google Sheets: bấm lại và chọn Allow.', blocked_by_policy:'Công cụ Google Sheets không dùng được ở đây.'}[e && e.code]
   || 'Lỗi Google Sheets: ' + (e && (e.message || e.code) || e));
 $('bTWrite').addEventListener('click', async () => {
-  const id = sheetId($('tUrl').value), tab = $('tTab').value.trim() || 'MẪU'; if (!MCP || !id || !T.rows.length) return;
+  const id = sheetId($('tUrl').value), tab = $('tTab').value.trim() || 'MẪU'; if (!id || !T.rows.length) return;
+  const useGs = !MCP && /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test($('gsUrl').value.trim());
+  if (!MCP && !useGs) { $('gsBox').open = true; tSay('Bản GitHub cần cài ghi tự động 1 lần: dán Link Web App + Mã bảo vệ ở mục bên dưới (hướng dẫn trong apps-script/Code.gs). Hoặc dùng trang ghim trên Claude.', 'err'); return; }
   const btn = $('bTWrite'); btn.disabled = true;
+  const q = `'${tab.replace(/'/g, "''")}'`;
   try {
-    tSay('Đang đọc file Tracking để bỏ bill đã có…');
-    const q = `'${tab.replace(/'/g, "''")}'`;
-    const cur = await MCP.callTool('Google Sheets', 'get_values', {spreadsheetId:id, range:`${q}!W:W`}, {cache:false});
-    const have = new Set(((cur.payload && cur.payload.values) || []).flat().map(v => String(v).trim()).filter(Boolean));
-    const add = T.rows.filter(r => !have.has(String(r[TC.bill])));
-    const skip = T.rows.length - add.length;
-    if (!add.length) { tSay(`Tất cả ${T.rows.length} dòng đã có trên Tracking (trùng Mã bill), không ghi thêm.`, 'ok'); return; }
-    if (!await ask(`Ghi ${add.length} dòng (${new Set(add.map(r => r[TC.bill])).size} bill) vào file Tracking ${P.name}, sheet "${tab}"?` + (skip ? `\nBỏ qua ${skip} dòng có Mã bill đã có trên Tracking.` : ''))) { tSay('Đã huỷ.'); return; }
+    tSay('Đang đọc file Tracking để bỏ dòng đã có…');
+    let add, skip;
+    if (MCP) {
+      const cur = await MCP.callTool('Google Sheets', 'get_values', {spreadsheetId:id, range:`${q}!D:W`}, {cache:false});
+      const have = new Set(((cur.payload && cur.payload.values) || []).map(r => pairKey(r[0], r[19])));
+      add = T.rows.filter(r => !have.has(pairKey(r[TC.po], r[TC.bill])));
+    } else { const d = await gsWrite(id, tab, T.rows, true); add = T.rows.filter((r, i) => d.newIdx.includes(i)); }
+    skip = T.rows.length - add.length;
+    if (!add.length) { tSay(`Tất cả ${T.rows.length} dòng đã có trên Tracking (trùng PO + Mã bill), không ghi thêm.`, 'ok'); return; }
+    if (!await ask(`Ghi ${add.length} dòng (${new Set(add.map(r => r[TC.bill])).size} bill) vào file Tracking ${P.name}, sheet "${tab}"?` + (skip ? `\nBỏ qua ${skip} dòng đã có trên Tracking.` : ''))) { tSay('Đã huỷ.'); return; }
     tSay('Đang ghi…');
-    await MCP.callTool('Google Sheets', 'append_values', {spreadsheetId:id, range:`${q}!A1`, values:add.map(r => r.map(v => v === '' ? '' : v))}, {cache:false});
-    tSay(`Đã ghi ${add.length} dòng lên Tracking ${P.name}` + (skip ? `, bỏ qua ${skip} dòng trùng Mã bill.` : '.'), 'ok');
-  } catch (e) { tSay(mcpMsg(e) + (e && (e.code === 'server_unavailable' || e.code === 'upstream_error') ? ' Có thể đã ghi một phần: mở file Tracking kiểm tra trước khi bấm lại.' : ''), 'err'); }
+    if (MCP) await MCP.callTool('Google Sheets', 'append_values', {spreadsheetId:id, range:`${q}!A1`, values:add}, {cache:false});
+    else { const d = await gsWrite(id, tab, add, false); add = {length:d.added}; skip += d.skipped || 0; }
+    tSay(`Đã ghi ${add.length} dòng lên Tracking ${P.name}` + (skip ? `, bỏ qua ${skip} dòng đã có.` : '.'), 'ok');
+  } catch (e) { tSay((MCP ? mcpMsg(e) : 'Lỗi ghi qua Apps Script: ' + (e && e.message || e)) + (e && (e.code === 'server_unavailable' || e.code === 'upstream_error') ? ' Có thể đã ghi một phần: bấm lại, trang sẽ tự bỏ dòng đã có.' : ''), 'err'); }
   finally { btn.disabled = !T.rows.length; }
 });
 
