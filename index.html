@@ -471,7 +471,7 @@ function build() {
 function ktt(ma) { const t = S.tuyen[ma]; return t ? t[1] : ''; }
 function note(g) {
   if (P.mode === 'kho') { const sp = [...g.sp].map(([n, q]) => g.sp.size > 1 ? `${n} (${q.toLocaleString('vi-VN')})` : n).join(', ');
-    return `Số Đơn hàng: ${g.don.join(', ')} - PO: ${g.po} - Tổng ${g.sl.toLocaleString('vi-VN')} - Sản phẩm ${sp}`; }
+    return `PO: ${g.po} - Tổng ${g.sl.toLocaleString('vi-VN')} - Sản phẩm ${sp} - Kho TT Phát cuối: ${ktt(g.ma) || '(chưa xác định)'}`; }
   return noteMain(g) + (P.noteTail ? ' ' + P.noteTail : '');
 }
 function noteMain(g) { return `PO: ${g.po} - Số Hoá đơn: ${g.hd.join(', ')} - Tổng sản phẩm: ${g.sl.toLocaleString('vi-VN')} - Kho TT Phát cuối: ${ktt(g.ma) || '(chưa xác định)'}`; }
