@@ -34,7 +34,12 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 - **MUTOSI**: sheet "ĐMX", 1 bill = điểm bán + PO, gộp PDF PO + HĐ; ghi chú thêm "- Hoàn Chứng từ về cho Quí - 83281 Kho 2393".
 - **TARA**: sheet "DMX kho lẻ" (B Số đơn hàng, C PO, E Mã kho nhận, I Tên SP, J SL). Các dòng cùng mã kho nhận gộp 1 bill; Kho nhận = mã kho; người nhận QLST - 0326147986; Trọng lượng = KG/1 SP × tổng SL; ghi chú "Số Đơn hàng: … - PO: … - Tổng … - Sản phẩm …"; không có PDF.
 
+## Cập nhật Tracking (mục 6)
+- Nạp file PDF chứng từ vận chuyển (tải từ Logistic; nhiều file hoặc .zip): trang đọc Mã bill TD, Ngày gửi, Mã kho nhận, PO, HĐ, TL, Hạn PO, Số kiện, địa chỉ; ghép với Excel Import cùng PO → dòng Tracking 37 cột theo mẫu "THEO DÕI TRACKING KINH DOANH NGOÀI HCM".
+- Bản GitHub: **Copy dòng** rồi dán vào file Tracking của NCC, hoặc **Tải Excel dòng Tracking**. Trang ghim trên Claude có thêm **Ghi lên file Tracking** (qua kết nối Google Sheets, bỏ bill đã có).
+- Link file Tracking từng NCC: biến `TRACK` trong `index.html` (sửa được trên trang).
+
 ## Dữ liệu
 - `tuyen.json`: từ Google Sheets "TUYẾN GNNB TGDĐ-ĐMX-AK-AVA", sheet "Tuyến Tổng hợp". Dạng `{"mã kho": [tên kho, KTT phụ trách, hình thức VC, tỉnh]}`.
-- Thư viện chạy offline trong `lib/` (SheetJS 0.18.5, JSZip 3.10.1, pdf-lib 1.17.1, qrcode-generator 1.4.4).
+- Thư viện chạy offline trong `lib/` (SheetJS 0.18.5, JSZip 3.10.1, pdf-lib 1.17.1, qrcode-generator 1.4.4, pdf.js 3.11.174).
 - Mã khách hàng theo NCC (sheet "3. DANH SÁCH ĐỐI TÁC": Mã Nhà Cung cấp, Tên) nằm trong biến `NCC` ở `index.html`; Tên người gửi = "Mã - Tên".
