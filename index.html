@@ -47,7 +47,7 @@ h2{margin:0 0 10px;font-size:16px;font-weight:600}
     <h1>Xử lý data &amp; bill Kinh Doanh Ngoài Miền HCM 2027</h1>
     <div class="sub" id="dataInfo">Đang tải dữ liệu tuyến…</div>
   </div>
-  <div class="ptn"><label for="selP">Đối tác (NCC)</label><select id="selP"></select><small id="pCfg"></small></div>
+  <div class="ptn"><label for="selP">Đối tác (NCC)</label><select id="selP"></select><small id="pCfg"></small><small id="pSrc">Danh sách NCC: mặc định trong trang</small></div>
 </header>
 
 <style>
@@ -259,6 +259,11 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
 </section>
 
 <style>details{color:var(--bg-muted);font-size:13px}details summary{cursor:pointer;font-weight:600}details li{margin:3px 0}</style>
+<details id="srcBox">
+  <summary>Nguồn danh sách đối tác (tự cập nhật từ sheet "3. DANH SÁCH ĐỐI TÁC")</summary>
+  <p>Trang ghim trên Claude: đọc thẳng sheet 3 qua kết nối Google Sheets mỗi lần mở trang. Bản GitHub: đọc link CSV công bố của riêng sheet 3 (Tệp → Chia sẻ → Công bố lên web → chọn sheet "3. DANH SÁCH ĐỐI TÁC" → Giá trị được phân tách bằng dấu phẩy (.csv) → Công bố, rồi dán link vào ô dưới). Không đọc được thì dùng danh sách lần trước.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="csvUrl" style="flex:1;min-width:260px;font:inherit;font-size:15px;color:#17132e;background:#eeebf8;border:1px solid #c3bbe0;border-radius:9px;padding:8px 10px" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=…&amp;single=true&amp;output=csv"><button class="btn" id="bSrc" type="button">Tải lại danh sách</button></div>
+</details>
 <details>
   <summary>Quy tắc xử lý</summary>
   <ul>
@@ -284,8 +289,11 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
 <script>
 {
 /* Mã khách hàng (Mã NCC) theo đối tác: sheet "3. DANH SÁCH ĐỐI TÁC" (+ sheet "2.DATA KHÁCH HÀNG"). Tên người gửi = "Mã - Tên". */
-const NCC = {'MUTOSI':['50439','ĐCN_BDU - Kho NCC Bình Dương (MUTOSI)'], 'SAO VIỆT':['50423','ĐCN_BDU - Kho NCC Bình Dương (Sao Việt)']};
-const KH = Object.fromEntries(Object.values(NCC).map(([m, t]) => [m, m + ' - ' + t]));
+/* Danh sách mặc định (bản 10/12/2026). Trang tự đọc lại sheet 3 khi mở (xem "Nguồn danh sách đối tác" cuối trang). */
+const NCC0 = [['MUTOSI','50439','ĐCN_BDU - Kho NCC Bình Dương (MUTOSI)'],['SANAKY','36926','HCM - Kho NCC Sanaky (CN HCM)'],['TARA','34678','HCM-KHO NCC CÔNG TY CỔ PHẦN TARA'],
+  ['SAO VIỆT','50423','ĐCN_BDU - Kho NCC Bình Dương (Sao Việt)'],['TITANI','50720','ĐCN_BDU - Kho NCC Bình Dương (TITANI)','5237 - Kho NCC TITANI (An Sương)'],
+  ['MEGA HOME','29814','HCM_TTA - Kho NCC Megahome'],['SAKURA'],['Sông Hồng Việt','25885','Công ty TNHH Sông Hồng Việt']];
+let NCC = {}, KH = {};
 const HEAD = ['Mã nhân viên gửi (Người gửi ngoài thì nhập 0)','Điện thoại nhân viên gửi','Mã kho gửi','Đối tác vận chuyển','Địa chỉ nhận/Kho Nhận','Mã phường/xã','Mã tỉnh thành','Họ tên người nhận','Điện thoại người nhận','Số kiện','Trọng lượng','Chiều dài(cm)','Chiều rộng(cm)','Chiều cao(cm)','Hình thức vận chuyển.',' De','Ghi chú tên và số lượng sản phẩm gửi','Kiểm đếm \n0.Không \n1.Có','Đóng kiện gỗ / Xốp\n0.Không \n1.Có gỗ 2. Có xốp','Nội dung ghi chú trên bill','Loại chứng từ vận chuyển','Mã khách hàng','Tên người gửi','Điểm ghé NCC từ (chỉ đối tác 561)','Điểm ghé NCC đến (chỉ đối tác 561)','Chứng từ liên quan - PO (chỉ đối tác 561, nhiều PO cách nhau dấu phẩy)'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -297,7 +305,7 @@ const S = {tuyen:{}, byName:new Map(), byTail:new Map(), rows:[], groups:[], po:
 /* ---------- Đối tác (NCC): mỗi NCC một cấu hình theo sheet "1.DATA - YÊU CẦU". Thêm NCC = thêm 1 mục ở đây ----------
    cols: chỉ số cột (A=0) trong file Excel Import. poName/hdName: cấu trúc tên file PDF (khớp theo phần sau dấu _ cuối). */
 /* Danh sách đối tác: sheet "3. DANH SÁCH ĐỐI TÁC". NCC chưa có yêu cầu riêng dùng cấu hình chung (theo MUTOSI). */
-const PARTNER_LIST = ['MUTOSI','SANAKY','TARA','SAO VIỆT','TITANI','MEGA HOME','SAKURA'];
+let PARTNER_LIST = [];
 const BASE = {mode:'po', pdf:true, sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg:4, tinh:6, po:7, od:9, hd:10, sl:16},
   zipPO:'Partner_ManageOrder', zipHD:'Hoa_don_dien_tu', poName:'Tên Siêu thị_PO', hdName:'Ký hiệu Hoá đơn_Số Hoá đơn'};
 /* Yêu cầu riêng từng NCC (sheet "1.DATA - YÊU CẦU"):
@@ -308,8 +316,19 @@ const CUSTOM = {
   MUTOSI: {noteTail:'- Hoàn Chứng từ về cho Quí - 83281 Kho 2393'},
   TARA: {mode:'kho', pdf:false, sheet:'DMX kho lẻ', cols:{don:1, po:2, ma:4, sp:8, sl:9}, recv:{ten:'QLST', sdt:'0326147986'}, kgPerUnit:true}
 };
-const PARTNERS = Object.fromEntries(PARTNER_LIST.map(n => [n, {...BASE, ...(CUSTOM[n] || {}), name:n, own:!!CUSTOM[n], kh:(NCC[n] || [''])[0]}]));
-let P = PARTNERS.MUTOSI;
+const byNorm = (o, n) => { const k = Object.keys(o).find(x => norm(x) === norm(n)); return k ? o[k] : undefined; };
+let PARTNERS = {};
+function buildPartners(rows) {
+  rows = rows.map(r => [String(r[0] || '').trim(), String(r[1] || '').trim(), String(r[2] || '').trim(), String(r[3] || '').trim()]).filter(r => r[0] && norm(r[0]) !== 'doi tac');
+  if (!rows.length) return false;
+  NCC = {}; rows.forEach(r => { if (r[1]) NCC[r[0]] = [r[1], r[2]]; });
+  KH = Object.fromEntries(Object.values(NCC).map(([m, t]) => [m, t ? m + ' - ' + t : m]));
+  PARTNER_LIST = rows.map(r => r[0]);
+  PARTNERS = Object.fromEntries(PARTNER_LIST.map(n => { const c = byNorm(CUSTOM, n); return [n, {...BASE, ...(c || {}), name:n, own:!!c, kh:(NCC[n] || [''])[0]}]; }));
+  return true;
+}
+buildPartners(NCC0);
+let P = PARTNERS[PARTNER_LIST[0]];
 const FIELDS = ['sUsed','sSdt','sMaKH','sTenGui','sLoai'];
 const skey = () => 'kdn2027_set_' + P.name;
 function loadSet() {
@@ -324,10 +343,13 @@ FIELDS.forEach(k => $(k).addEventListener('input', () => {
   if (k === 'sMaKH') { if (KH[$(k).value.trim()]) $('sTenGui').value = KH[$(k).value.trim()]; $('sKho').value = $(k).value.trim(); }
   const o = {}; FIELDS.forEach(f => o[f] = $(f).value); try { localStorage.setItem(skey(), JSON.stringify(o)); } catch (e) {}
 }));
-function applyPartner(id) {
-  P = PARTNERS[id] || PARTNERS.MUTOSI;
+function pCfgUpdate() {
   $('pCfg').textContent = (P.own ? 'Cấu hình riêng' : 'Cấu hình chung (như MUTOSI)') + ' · ' + (P.kh ? 'Mã KH ' + P.kh : 'chưa có Mã KH trong sheet 3, nhập tay');
   $('pCfg').className = P.own && P.kh ? '' : 'w';
+}
+function applyPartner(id) {
+  P = PARTNERS[id] || PARTNERS[PARTNER_LIST[0]];
+  pCfgUpdate();
   try { localStorage.setItem('kdn2027_partner', P.name); } catch (e) {}
   loadSet();
   const c = P.cols, L = i => String.fromCharCode(65 + i);
@@ -351,10 +373,27 @@ function applyPartner(id) {
   if (typeof render === 'function' && $('tbl')) { $('tbl').innerHTML = '<p class="empty">Đối tác ' + esc(P.name) + ': chọn file Excel Import để bắt đầu.</p>'; $('kpis').innerHTML = ''; ['bPdf','bXls','bTem'].forEach(b => $(b).disabled = true); }
   say('');
 }
-$('selP').innerHTML = Object.keys(PARTNERS).map(k => `<option value="${esc(k)}">${esc(PARTNERS[k].name)}</option>`).join('');
-{ let last = ''; try { last = localStorage.getItem('kdn2027_partner') || ''; } catch (e) {} if (PARTNERS[last]) $('selP').value = last; }
+function fillSel() {
+  const cur = $('selP').value;
+  $('selP').innerHTML = Object.keys(PARTNERS).map(k => `<option value="${esc(k)}">${esc(PARTNERS[k].name)}</option>`).join('');
+  let last = cur; if (!last) { try { last = localStorage.getItem('kdn2027_partner') || ''; } catch (e) {} }
+  const k = Object.keys(PARTNERS).find(x => norm(x) === norm(last)); if (k) $('selP').value = k;
+  $('dlKH').innerHTML = Object.entries(KH).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+}
+/* Cập nhật danh sách NCC + Mã KH từ sheet 3 mà không xoá dữ liệu đang xử lý */
+function setPartnerList(rows, src) {
+  const before = JSON.stringify([PARTNER_LIST, NCC]), cur = P && P.name;
+  if (!buildPartners(rows)) return;
+  fillSel();
+  const k = Object.keys(PARTNERS).find(x => norm(x) === norm(cur));
+  if (k) { P = PARTNERS[k]; if (P.kh) { $('sMaKH').value = P.kh; $('sTenGui').value = KH[P.kh] || ''; $('sKho').value = P.kh; } pCfgUpdate(); }
+  else applyPartner($('selP').value);
+  $('pSrc').textContent = 'Danh sách NCC: ' + src;
+  if (before !== JSON.stringify([PARTNER_LIST, NCC])) try { localStorage.setItem('kdn2027_ncc', JSON.stringify({rows, t:Date.now()})); } catch (e) {}
+}
+{ let c = null; try { c = JSON.parse(localStorage.getItem('kdn2027_ncc') || 'null'); } catch (e) {} if (c && c.rows) buildPartners(c.rows); }
+fillSel();
 $('selP').addEventListener('change', () => { applyPartner($('selP').value); if (typeof runReady === 'function') runReady(); });
-$('dlKH').innerHTML = Object.entries(KH).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
 const set = () => Object.fromEntries(FIELDS.map(f => [f, $(f).value.trim()]));
 
 /* ---------- Dữ liệu tuyến ---------- */
@@ -778,7 +817,7 @@ const tSay = (t, c) => { $('tMsg').textContent = t; $('tMsg').className = 'msg '
 const sheetId = u => { const m = String(u || '').match(/\/d\/([A-Za-z0-9_-]{20,})/); return m ? m[1] : (/^[A-Za-z0-9_-]{25,}$/.test(String(u).trim()) ? String(u).trim() : ''); };
 function tLoad() {
   let sv = {}; try { sv = JSON.parse(localStorage.getItem('kdn2027_track_' + P.name) || '{}'); } catch (e) {}
-  const d = TRACK[P.name] || ['', 'MẪU'];
+  const d = byNorm(TRACK, P.name) || ['', 'MẪU'];
   $('tUrl').value = sv.url || (d[0] ? `https://docs.google.com/spreadsheets/d/${d[0]}/edit` : '');
   $('tTab').value = sv.tab || d[1];
   tLink();
@@ -900,6 +939,35 @@ $('fDate').addEventListener('change', build);
 $('btnRe').addEventListener('click', () => { S.groups = []; if (S.rows.length) build(); });
 document.querySelectorAll('input[name=pm]').forEach(r => r.addEventListener('change', () => say('')));
 applyPartner($('selP').value);
+
+/* ---------- Tự cập nhật danh sách NCC từ sheet 3 ---------- */
+const REQ_ID = '1E6UVyPEmdrDWVZhnvpmJekn3PQdwz-FBKtz59iRQJg4', REQ_RANGE = "'3. DANH SÁCH ĐỐI TÁC'!A1:D300";
+const PUB_CSV = '';  /* link CSV công bố của sheet 3 (bản GitHub); để trống thì dùng link dán trên trang */
+const hhmm = () => new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
+function parseCsv(t) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += c; }
+  if (f || row.length) { row.push(f); rows.push(row); } return rows;
+}
+try { $('csvUrl').value = localStorage.getItem('kdn2027_ncc_csv') || PUB_CSV; } catch (e) { $('csvUrl').value = PUB_CSV; }
+async function loadNcc(manual) {
+  const url = $('csvUrl').value.trim();
+  try { localStorage.setItem('kdn2027_ncc_csv', url); } catch (e) {}
+  const m = window.claude && claude.use ? await claude.use('mcp').catch(() => null) : null;
+  if (m) {
+    try { const r = await m.callTool('Google Sheets', 'get_values', {spreadsheetId:REQ_ID, range:REQ_RANGE}, {cache:false});
+      const v = r.payload && r.payload.values; if (v && v.length) { setPartnerList(v, 'đọc từ sheet 3 lúc ' + hhmm()); return; } }
+    catch (e) { $('pSrc').textContent = 'Danh sách NCC: chưa đọc được sheet 3 (' + (e && e.code === 'approval_required' ? 'cần cho phép Google Sheets' : (e && e.code) || 'lỗi') + '), dùng danh sách lần trước'; if (!url) return; }
+  }
+  if (!url) { if (manual) $('pSrc').textContent = 'Danh sách NCC: chưa có link CSV công bố của sheet 3 (xem cuối trang)'; return; }
+  try { const r = await fetch(url, {cache:'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const v = parseCsv(await r.text()); if (v.length < 2) throw new Error('trống'); setPartnerList(v, 'đọc từ sheet 3 lúc ' + hhmm()); }
+  catch (e) { $('pSrc').textContent = 'Danh sách NCC: không đọc được link CSV (' + (e && e.message || e) + '), dùng danh sách lần trước'; }
+}
+$('bSrc').addEventListener('click', () => loadNcc(true));
+loadNcc(false);
 }
 </script>
 </body>

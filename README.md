@@ -28,7 +28,7 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 
 ## Đối tác (NCC)
 - Chọn NCC ở góc phải trên. Mỗi NCC có cấu hình riêng (sheet, cột Excel, tên file PDF, Mã KH mặc định) trong biến `PARTNERS` ở `index.html`; Thông tin gửi được nhớ riêng theo từng NCC.
-- Danh sách NCC lấy theo sheet "3. DANH SÁCH ĐỐI TÁC" (biến `PARTNER_LIST`). NCC chưa có yêu cầu riêng dùng cấu hình chung `BASE` (như MUTOSI); NCC có yêu cầu riêng khai báo trong `CUSTOM`.
+- Danh sách NCC + Mã KH **tự đọc** từ sheet "3. DANH SÁCH ĐỐI TÁC" mỗi lần mở trang: trang ghim đọc qua kết nối Google Sheets; bản GitHub đọc link CSV công bố của riêng sheet 3 (dán ở mục "Nguồn danh sách đối tác" cuối trang, hoặc điền hằng `PUB_CSV`). Không đọc được thì dùng danh sách lần trước / mặc định `NCC0`. NCC chưa có yêu cầu riêng dùng cấu hình chung `BASE` (như MUTOSI); NCC có yêu cầu riêng khai báo trong `CUSTOM`.
 
 ## Yêu cầu riêng theo NCC (biến `CUSTOM` trong `index.html`)
 - **MUTOSI**: sheet "ĐMX", 1 bill = điểm bán + PO, gộp PDF PO + HĐ; ghi chú thêm "- Hoàn Chứng từ về cho Quí - 83281 Kho 2393".
