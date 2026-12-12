@@ -176,9 +176,9 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
 
 <style id="labelCss">
 .label,.label *{box-sizing:border-box}
-.label{width:var(--w,210mm);height:var(--h,148mm);padding:var(--m,5mm);background:#fff;color:#000;font-family:"Barlow","Arial",sans-serif;overflow:hidden;page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.label{width:var(--w,100mm);height:var(--h,100mm);padding:var(--m,3mm);background:#fff;color:#000;font-family:"Barlow","Arial",sans-serif;overflow:hidden;page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .label:last-child{page-break-after:auto;break-after:auto}
-.lb{width:100%;height:100%;display:grid;grid-template-columns:68fr 32fr;grid-template-rows:12fr 13fr 70fr 17fr 34fr;border:calc(1.2mm*var(--k,1)) solid #000;border-radius:calc(2.5mm*var(--k,1));overflow:hidden}
+.lb{--k:.676;width:100%;height:100%;display:grid;grid-template-columns:68fr 32fr;grid-template-rows:12fr 13fr 70fr 17fr 34fr;border:calc(1.2mm*var(--k,1)) solid #000;border-radius:calc(2.5mm*var(--k,1));overflow:hidden}
 .lb .c,.lb .w{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden;min-width:0;min-height:0}
 .lb .c{padding:0 calc(3mm*var(--k,1))}
 .lb .v{font-weight:800;line-height:1.05;flex-shrink:0;max-width:100%;white-space:nowrap}
@@ -217,7 +217,7 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
 @media print{html,body{background:#fff!important}.wrap{display:none!important}#printArea{display:block!important}.label{margin:0}}
 </style>
 <section class="card">
-  <h2>5. In tem kiện (A5 ngang)</h2>
+  <h2>5. In tem kiện (100 × 100 mm)</h2>
   <div class="temGrid">
     <div>
       <div class="kpis" id="temKpi"></div>

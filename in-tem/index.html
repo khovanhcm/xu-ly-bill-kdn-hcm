@@ -120,7 +120,7 @@ td button{font:inherit;border:0;background:transparent;color:var(--bad);cursor:p
 
 <style id="labelCss">
 .label,.label *{box-sizing:border-box}
-.label{width:var(--w,210mm);height:var(--h,148mm);padding:var(--m,5mm);background:#fff;color:#000;font-family:"Barlow","Arial",sans-serif;overflow:hidden;page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.label{width:var(--w,100mm);height:var(--h,100mm);padding:var(--m,3mm);background:#fff;color:#000;font-family:"Barlow","Arial",sans-serif;overflow:hidden;page-break-after:always;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .label:last-child{page-break-after:auto;break-after:auto}
 .lb{width:100%;height:100%;display:grid;grid-template-columns:68fr 32fr;grid-template-rows:12fr 13fr 70fr 17fr 34fr;border:calc(1.2mm*var(--k,1)) solid #000;border-radius:calc(2.5mm*var(--k,1));overflow:hidden}
 .lb .c,.lb .w{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden;min-width:0;min-height:0}
@@ -153,7 +153,7 @@ td button{font:inherit;border:0;background:transparent;color:var(--bad);cursor:p
 #printArea{display:none}
 @media print{html,body{background:#fff!important;margin:0}.wrap{display:none!important}#printArea{display:block!important}}
 </style>
-<style id="pageCss">@page{size:210mm 148mm;margin:0}</style>
+<style id="pageCss">@page{size:100mm 100mm;margin:0}</style>
 <div id="printArea" aria-hidden="true"></div>
 
 <script src="../lib/qrcode.min.js"></script>
@@ -161,10 +161,10 @@ td button{font:inherit;border:0;background:transparent;color:var(--bad);cursor:p
 {
 /* Khổ tem: bổ sung kích thước mới ở đây (mm). */
 const PRESETS = [
+  {id:'100x100', name:'Tem 100 × 100 (mặc định)', w:100, h:100, m:3},
   {id:'a5n', name:'A5 ngang (210 × 148)', w:210, h:148, m:5},
   {id:'a6n', name:'A6 ngang (148 × 105)', w:148, h:105, m:4},
   {id:'150x100', name:'Tem nhiệt 150 × 100', w:150, h:100, m:3},
-  {id:'100x100', name:'Tem nhiệt 100 × 100', w:100, h:100, m:3},
   {id:'custom', name:'Tuỳ chỉnh…'}
 ];
 const $ = id => document.getElementById(id);
@@ -177,19 +177,20 @@ const S = {tuyen:{}, data:null, sel:0};
 
 /* ---------- Kích thước ---------- */
 $('pz').innerHTML = PRESETS.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
-let size = store.get('kdn2027_temsize', {id:'a5n', w:210, h:148, m:5});
+/* v2: mặc định 100 × 100 (12/12/2026); khổ chọn ở bản cũ không còn được giữ */
+let size = store.get('kdn2027_temsize_v2', {id:'100x100', w:100, h:100, m:3});
 function applySize(fromPreset) {
   const p = PRESETS.find(x => x.id === $('pz').value) || PRESETS[0], cus = p.id === 'custom';
   if (fromPreset && !cus) { $('zw').value = p.w; $('zh').value = p.h; $('zm').value = p.m; }
   ['zw','zh'].forEach(id => $(id).disabled = !cus);
   const w = +$('zw').value || 210, h = +$('zh').value || 148, m = $('zm').value === '' ? 3 : +$('zm').value;
-  size = {id:p.id, w, h, m}; store.set('kdn2027_temsize', size);
+  size = {id:p.id, w, h, m}; store.set('kdn2027_temsize_v2', size);
   const r = document.documentElement.style;
   r.setProperty('--w', w + 'mm'); r.setProperty('--h', h + 'mm'); r.setProperty('--m', m + 'mm'); r.setProperty('--k', Math.max(.4, Math.min(w, h) / 148).toFixed(3));
   $('pageCss').textContent = `@page{size:${w}mm ${h}mm;margin:0}`;
   render();
 }
-$('pz').value = PRESETS.some(p => p.id === size.id) ? size.id : 'a5n'; $('zw').value = size.w; $('zh').value = size.h; $('zm').value = size.m;
+$('pz').value = PRESETS.some(p => p.id === size.id) ? size.id : '100x100'; $('zw').value = size.w; $('zh').value = size.h; $('zm').value = size.m;
 $('pz').addEventListener('change', () => applySize(true));
 ['zw','zh','zm'].forEach(id => $(id).addEventListener('input', () => applySize(false)));
 

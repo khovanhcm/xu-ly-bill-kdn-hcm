@@ -17,7 +17,7 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 - Mỗi bill (điểm bán + PO) in số tem = số kiện (1/N … N/N). Cuối tem: mã QR + Mã OD (cột J sheet ĐMX) và Mã PO.
 - Ở trang xử lý (mục 5) bấm **Mở trang in tem kiện**: danh sách bill + số kiện + PO + OD + loại hàng được gửi thẳng sang (qua link, và tự cập nhật khi cả 2 trang cùng mở trên GitHub).
 - **In ngay** (trang xử lý, mục 5): mở trang in và in luôn toàn bộ tem. Trên trang in còn có **In nhanh 1 kho (nhập tay)**: Mã kho, Số kiện, PO, OD → In ngay.
-- Chỉnh **khổ tem** (A5 ngang, A6 ngang, 150×100, 100×100, Tuỳ chỉnh) → bấm **In tất cả**. Khổ mới: thêm vào biến `PRESETS` trong `in-tem/index.html`.
+- Khổ tem mặc định **100 × 100 mm**; chọn được A5 ngang, A6 ngang, 150×100, Tuỳ chỉnh → bấm **In tất cả**. Khổ mới: thêm vào biến `PRESETS` trong `in-tem/index.html`.
 - In thẳng không hiện hộp thoại: lối tắt Chrome có ` --kiosk-printing`, máy in mặc định cùng khổ giấy, lề Không có.
 
 ## Tạo bill tự động trên Logistic
