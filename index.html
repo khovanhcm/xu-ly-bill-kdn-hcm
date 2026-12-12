@@ -1074,7 +1074,8 @@ function parseBill(raw) {
   const code = m(/\b(\d{4,6}TD\d{6,})\b/); if (!code) return null;
   const ng = m(/(\d{2}\/\d{2}\/\d{4})\s+(\d{1,2}:\d{2})\s*Ngày gửi/) || m(/Ngày gửi:\s*(\d{2}\/\d{2}\/\d{4})\s*(\d{1,2}:\d{2})?/);
   const sk = m(/Số kiện:\s*(\d+)\s*\/\s*(\d+)/), tl = m(/TL\(kg\):\s*([\d.,]+)/), han = m(/Hạn PO:\s*(\d{2}\/\d{2}\/\d{4})/);
-  const kho = m(/[\d.,]{3,8}\s*-\s*(\d{3,6})\s*-\s*(.+?)\s+(?:Kho nhận|Mã số|Địa chỉ|Số điện|Thửa|$)/);
+  /* Kho nhận dạng "<KL> - <mã kho> - <tên kho>"; tên kho phải bắt đầu bằng chữ (tránh nhầm số nhà trong địa chỉ "359 - 361 - 363…") */
+  const kho = m(/[\d.,]{3,8}\s*-\s*(\d{3,6})\s*-\s*([A-Za-zĐđ][^-\s]*_[^\s]*\s*-\s*.+?|[A-Za-zĐđ].+?)\s+(?:Kho nhận|Mã số|Địa chỉ|Số điện|Thửa|$)/);
   const t2 = t.replace(/Hạn PO:/g, 'HAN_PO:');
   const poM = t2.match(/(?:^|[\s-])PO:\s*(.+?)\s+-\s+(?:HĐ|Tổng|Số)/);
   const pos = poM ? poM[1].split(',').map(x => x.trim()).filter(x => /[A-Za-z0-9]{4,}/.test(x)) : [];
@@ -1093,15 +1094,17 @@ function tBuild() {
   const uniq = a => [...new Set(a.filter(Boolean))].join(', ');
   let noMatch = 0;
   for (const b of T.bills) {
-    if (!b.ma) b.ma = maFromPo(b.pos[0]);
-    let first = true; b.lines = 0;
+    let first = true; b.lines = 0; b.lech = [];
     for (const po of (b.pos.length ? b.pos : [''])) {
-      const ma = (S.tuyen[b.ma] || !maFromPo(po)) ? b.ma : maFromPo(po), t = S.tuyen[ma];
       const lines = byPo.get(an(po)) || []; if (!lines.length) noMatch++;
+      /* Mã kho ưu tiên: file Excel Import → số đầu của PO → (cuối cùng) mã kho đọc trên chứng từ */
+      const maX = (lines.find(r => r.ma) || {}).ma, maP = maFromPo(po), ma = String(maX || maP || b.ma || ''), t = S.tuyen[ma];
+      if (b.ma && ma && String(b.ma) !== ma) b.lech.push(`${po}: chứng từ ghi ${b.ma}, PO thuộc kho ${ma}`);
+      const tenX = (lines.find(r => r.ten) || {}).ten;
       const sp = new Map(); lines.forEach(r => { if (r.sp) sp.set(r.sp, (sp.get(r.sp) || 0) + r.sl); });
       const row = Array(TCOLS).fill('');
       row[TC.ngayBook] = uniq(lines.map(r => r.tg)); row[TC.ngayLay] = b.ngay; row[TC.po] = po; row[TC.ma] = ma;
-      row[TC.ten] = t ? t[0] : b.tenKho; row[TC.dc] = b.dc;
+      row[TC.ten] = t ? t[0] : (tenX || (String(b.ma) === ma ? b.tenKho : '')); row[TC.dc] = b.dc;
       row[TC.tinh] = uniq(lines.map(r => r.tinh)) || (t ? t[3] : ((b.dc.match(/(?:Tỉnh|Thành phố|TP\.?)\s+([^,]+)/) || [])[0] || ''));
       row[TC.od] = uniq(lines.map(r => r.od || r.don)); row[TC.hd] = uniq(lines.map(r => r.hd)) || (b.pos.length <= 1 ? b.hd : '');
       row[TC.sp] = [...sp].map(([n, q]) => sp.size > 1 ? `${n} (${q})` : n).join(', ');
@@ -1110,16 +1113,16 @@ function tBuild() {
       rows.push(row); first = false; b.lines += lines.length ? 1 : 0;
     }
   }
-  T.rows = rows; T.noMatch = noMatch; tRender();
+  T.rows = rows; T.noMatch = noMatch; T.lech = T.bills.reduce((x, b) => x + (b.lech.length ? 1 : 0), 0); tRender();
 }
 function tRender() {
   const B = T.bills;
-  $('tKpi').innerHTML = [[B.length, 'chứng từ đọc được'], [T.rows.length, 'dòng Tracking'], [T.noMatch || 0, 'PO không có trong Excel Import', T.noMatch], [T.bad || 0, 'trang không đọc được', T.bad]]
+  $('tKpi').innerHTML = [[B.length, 'chứng từ đọc được'], [T.rows.length, 'dòng Tracking'], [T.noMatch || 0, 'PO không có trong Excel Import', T.noMatch], [T.bad || 0, 'trang không đọc được', T.bad], [T.lech || 0, 'chứng từ có kho nhận khác kho của PO (đã ghi theo PO)', T.lech]]
     .map(k => `<div class="kpi ${k[2] ? 'bad' : ''}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
   $('bTCopy').disabled = $('bTXls').disabled = !T.rows.length; $('bTWrite').disabled = !T.rows.length || !sheetId($('tUrl').value);
   $('bTWrite').textContent = T.rows.length ? `Ghi ${T.rows.length} dòng lên file Tracking` : 'Ghi lên file Tracking';
   if (!B.length) { $('tTbl').innerHTML = ''; return; }
-  $('tTbl').innerHTML = `<table><thead><tr><th>Mã bill (TD)</th><th>Ngày gửi</th><th>Kho nhận</th><th>PO</th><th class="n">TL (kg)</th><th>Hạn PO</th><th class="n">Kiện</th><th class="n">PO khớp Excel</th></tr></thead><tbody>${B.map(b => `<tr><td><b>${esc(b.code)}</b></td><td>${esc(b.ngay)} ${esc(b.gio)}</td><td>${esc(b.ma)}<br><small style="color:var(--muted)">${esc(S.tuyen[b.ma] ? S.tuyen[b.ma][0] : b.tenKho)}</small></td><td>${esc(b.pos.join(', ') || '—')}</td><td class="n">${esc(b.tl)}</td><td>${esc(b.hanPo)}</td><td class="n">${b.so}/${b.tong_kien}</td><td class="n">${b.lines ? b.lines : '<span class="tag warn">0</span>'}</td></tr>`).join('')}</tbody></table>`;
+  $('tTbl').innerHTML = `<table><thead><tr><th>Mã bill (TD)</th><th>Ngày gửi</th><th>Kho nhận</th><th>PO</th><th class="n">TL (kg)</th><th>Hạn PO</th><th class="n">Kiện</th><th class="n">PO khớp Excel</th></tr></thead><tbody>${B.map(b => `<tr><td><b>${esc(b.code)}</b></td><td>${esc(b.ngay)} ${esc(b.gio)}</td><td>${(() => { const mp = maFromPo(b.pos[0]) || b.ma; return `${esc(mp)}<br><small style="color:var(--muted)">${esc(S.tuyen[mp] ? S.tuyen[mp][0] : b.tenKho)}</small>` + (b.lech && b.lech.length ? `<br><span class="tag warn" title="${esc(b.lech.join('\n'))}">Chứng từ ghi kho ${esc(b.ma)} – kiểm tra lại bill</span>` : ''); })()}</td><td>${esc(b.pos.join(', ') || '—')}</td><td class="n">${esc(b.tl)}</td><td>${esc(b.hanPo)}</td><td class="n">${b.so}/${b.tong_kien}</td><td class="n">${b.lines ? b.lines : '<span class="tag warn">0</span>'}</td></tr>`).join('')}</tbody></table>`;
 }
 $('fT').addEventListener('change', async e => {
   const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
