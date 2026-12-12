@@ -85,9 +85,9 @@ h2{margin:0 0 10px;font-size:16px;font-weight:600}
     <h2 id="hFiles">Nhập 3 file</h2>
     <div class="drop">
       <div class="fileRow" id="rowX"><span class="num">1</span><b id="lX">File Excel Import</b><small id="nX">Chưa chọn file .xlsx</small><label class="btn">Chọn file<input type="file" id="fX" accept=".xlsx,.xls,.xlsm,.csv" hidden></label></div>
-      <div class="fileRow" id="rowP"><span class="num">2</span><b id="lP">File nén PO</b><small id="nP">Chưa chọn file .zip (hoặc chọn nhiều PDF)</small><label class="btn">Chọn file<input type="file" id="fP" accept=".zip,.pdf" multiple hidden></label></div>
+      <div class="fileRow" id="rowP"><span class="num">2</span><b id="lP">File nén PO</b><small id="nP">Chưa chọn file .zip / .rar (hoặc chọn nhiều PDF)</small><label class="btn">Chọn file<input type="file" id="fP" accept=".zip,.rar,.pdf" multiple hidden></label></div>
       <div class="fileRow" id="rowK" hidden><span class="num">4</span><b>File Excel Phiếu xuất kho (mỗi sheet = 1 PO)</b><small id="nK">Chưa chọn file .xlsx</small><label class="btn">Chọn file<input type="file" id="fK" accept=".xlsx,.xls,.xlsm" hidden></label></div>
-      <div class="fileRow" id="rowH"><span class="num">3</span><b id="lH">File nén Hoá đơn</b><small id="nH">Chưa chọn file .zip (hoặc chọn nhiều PDF)</small><label class="btn">Chọn file<input type="file" id="fH" accept=".zip,.pdf" multiple hidden></label></div>
+      <div class="fileRow" id="rowH"><span class="num">3</span><b id="lH">File nén Hoá đơn</b><small id="nH">Chưa chọn file .zip / .rar (hoặc chọn nhiều PDF)</small><label class="btn">Chọn file<input type="file" id="fH" accept=".zip,.rar,.pdf" multiple hidden></label></div>
     </div>
     <p class="note">Kéo thả file vào từng ô cũng được. File chỉ xử lý trong trình duyệt, không gửi đi đâu.</p>
     <div class="f" style="margin-top:10px"><label for="fDate">Lọc theo Thời gian gửi (cột E)</label><select id="fDate"><option value="">Tất cả</option></select></div>
@@ -246,7 +246,7 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
     <div class="f"><label for="tTab">Tên sheet</label><input id="tTab" autocomplete="off"></div>
   </div>
   <p class="warnl" id="tWarn" hidden></p>
-  <div class="fileRow" id="rowT" style="margin-top:10px"><span class="num">PDF</span><b>File PDF chứng từ vận chuyển (tải từ Logistic sau khi tạo bill)</b><small id="nT">Chưa chọn file .pdf (chọn nhiều file hoặc .zip đều được)</small><label class="btn">Chọn file<input type="file" id="fT" accept=".pdf,.zip" multiple hidden></label></div>
+  <div class="fileRow" id="rowT" style="margin-top:10px"><span class="num">PDF</span><b>File PDF chứng từ vận chuyển (tải từ Logistic sau khi tạo bill)</b><small id="nT">Chưa chọn file .pdf (chọn nhiều file hoặc .zip đều được)</small><label class="btn">Chọn file<input type="file" id="fT" accept=".pdf,.zip,.rar" multiple hidden></label></div>
   <p class="note">Trang đọc từng trang chứng từ: Mã bill (TD), Ngày gửi, Mã kho nhận, PO, Số HĐ, TL, Hạn PO, Số kiện, địa chỉ; ghép với dòng Excel Import cùng PO (OD, HĐ, sản phẩm, số lượng) → <b>mỗi PO 1 dòng Tracking</b> (bill gộp nhiều PO được tách ra; TL ghi ở dòng PO đầu của bill). Bill đã có trên Tracking (cột MÃ BILL GIAO HÀNG) sẽ bỏ qua.</p>
   <div class="kpis" id="tKpi"></div>
   <div class="out">
@@ -386,7 +386,7 @@ function applyPartner(id) {
     : `PDF: file PO tên "${P.poName}", file HĐ tên "${P.hdName}": khớp theo phần sau dấu _ cuối (bỏ số 0 đầu). Mỗi trang được đưa về khổ A4, giữ tỉ lệ.`;
   /* đổi NCC: xoá file đã nạp để không lẫn dữ liệu */
   S.rows = []; S.groups = []; S.po = []; S.hd = [];
-  [['X','Chưa chọn file .xlsx'],['P','Chưa chọn file .zip (hoặc chọn nhiều PDF)'],['H','Chưa chọn file .zip (hoặc chọn nhiều PDF)']].forEach(([k, t]) => { $('n' + k).textContent = t; $('row' + k).classList.remove('has'); });
+  [['X','Chưa chọn file .xlsx'],['P','Chưa chọn file .zip / .rar (hoặc chọn nhiều PDF)'],['H','Chưa chọn file .zip / .rar (hoặc chọn nhiều PDF)']].forEach(([k, t]) => { $('n' + k).textContent = t; $('row' + k).classList.remove('has'); });
   $('fDate').innerHTML = '<option value="">Tất cả</option>';
   if (typeof render === 'function' && $('tbl')) { $('tbl').innerHTML = '<p class="empty">Đối tác ' + esc(P.name) + ': chọn file Excel Import để bắt đầu.</p>'; $('kpis').innerHTML = ''; ['bPdf','bXls','bTem'].forEach(b => $(b).disabled = true); }
   say('');
@@ -472,6 +472,12 @@ async function readExcel(file) {
   });
   return {rows, sheet:name};
 }
+/* Giải nén .rar (thư viện unrar WebAssembly, chỉ tải khi cần) */
+let unrarP = null;
+function loadUnrar() {
+  if (window.KDNUnrar) return Promise.resolve();
+  return unrarP || (unrarP = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'unrar.js'; sc.onload = ok; sc.onerror = () => { unrarP = null; no(new Error('không tải được thư viện giải nén .rar')); }; document.head.appendChild(sc); }));
+}
 async function readPdfs(files) {
   const out = [];
   async function walkZip(buf, prefix) {
@@ -483,8 +489,17 @@ async function readPdfs(files) {
       else if (/\.zip$/i.test(nm)) await walkZip(await e.async('uint8array'), prefix + e.name + '/');
     }
   }
+  async function walkRar(buf, prefix) {
+    await loadUnrar();
+    for (const e of await window.KDNUnrar.extract(buf)) {
+      const nm = e.name.split(/[\\/]/).pop(), d = e.data;
+      if (/\.pdf$/i.test(nm)) out.push({name:nm, path:prefix + e.name, get:async () => d});
+      else if (/\.zip$/i.test(nm)) await walkZip(d, prefix + e.name + '/');
+    }
+  }
   for (const f of files) {
-    if (/\.zip$/i.test(f.name)) await walkZip(await f.arrayBuffer(), '');
+    if (/\.rar$/i.test(f.name)) await walkRar(await f.arrayBuffer(), f.name + '/');
+    else if (/\.zip$/i.test(f.name)) await walkZip(await f.arrayBuffer(), '');
     else if (/\.pdf$/i.test(f.name)) out.push({name:f.name, path:f.name, get:async () => new Uint8Array(await f.arrayBuffer())});
   }
   out.forEach(p => { const b = p.name.replace(/\.pdf$/i, ''); p.last = nz(an(b.split('_').pop())); p.full = an(b); p.n = norm(p.name); });
@@ -541,8 +556,10 @@ const poFiles = g => posOf(g).flatMap(po => matchPdf(S.po, po, g.diem));
 const hdByPo = po => S.hd.filter(p => p.full.includes(an(po)));
 const hdFiles = g => P.hdByPo ? posOf(g).flatMap(hdByPo) : g.hd.flatMap(h => matchPdf(S.hd, h));
 const hdMissing = g => P.hdByPo ? posOf(g).filter(po => !hdByPo(po).length) : g.hd.filter(h => !matchPdf(S.hd, h).length);
-const hdNums = g => P.hdByPo ? [...new Set(hdFiles(g).map(p => p.name.replace(/\.pdf$/i, '').split(/\s+-\s+|-/).pop().trim()))] : g.hd;
-const pxkSheet = po => { if (!S.pxk) return ''; const k = an(po), N = S.pxk.SheetNames; return N.find(n => an(n) === k) || N.find(n => an(n).length >= 6 && (an(n).includes(k) || k.includes(an(n)))) || ''; };
+/* Số HĐ từ tên file: bỏ phần PO, lấy cụm số còn lại cuối cùng ("PO_1587", "PO - 0000501") */
+const hdNum = (name, po) => { let b = name.replace(/\.pdf$/i, ''); const k = String(po).trim(); if (k) b = b.split(k).join(' '); const m = b.match(/\d+/g); return m ? m[m.length - 1] : ''; };
+const hdNums = g => P.hdByPo ? [...new Set(posOf(g).flatMap(po => hdByPo(po).map(p => hdNum(p.name, po))).filter(Boolean))] : g.hd;
+const pxkSheet = po => { if (!S.pxk) return ''; const k = an(po), N = Object.keys(S.pxk.sheets); return N.find(n => an(n) === k) || N.find(n => an(n).length >= 6 && (an(n).includes(k) || k.includes(an(n)))) || ''; };
 const spCode = n => { const t = String(n || '').trim().split(/\s+/); return t[t.length - 1] || ''; };
 function render() {
   const G = S.groups;
@@ -771,18 +788,128 @@ $('bTem').addEventListener('click', () => {
   save(`In_tem_kien_${P.name}_${stamp()}.xlsx`, xlsxBlob(wb)).then(() => { if (bad.length) say($('msg').textContent + ` · Bỏ qua ${bad.length} điểm bán chưa có mã kho.`, 'err'); });
 });
 
-/* Phiếu xuất kho: vẽ sheet Excel (tên = PO) thành ảnh trang A4 */
+/* Phiếu xuất kho: đọc trực tiếp XML của file Excel (độ rộng cột, chiều cao dòng, ô gộp, font, viền, căn lề, logo)
+   rồi vẽ đúng vùng in (Print Area) thành ảnh, đặt lên trang A4 theo hướng giấy của sheet */
+async function xlsxOpen(buf) {
+  const zip = await JSZip.loadAsync(buf), dp = new DOMParser();
+  const xml = async p => { const f = zip.file(p); return f ? dp.parseFromString(await f.async('string'), 'application/xml') : null; };
+  const kids = (el, tag) => el ? [...el.children].filter(e => e.localName === tag) : [];
+  const kid = (el, tag) => kids(el, tag)[0] || null;
+  const all = (el, tag) => el ? [...el.getElementsByTagNameNS('*', tag)] : [];
+  const resolve = (base, t) => { if (t.startsWith('/')) return t.slice(1); const a = base.split('/'); a.pop(); for (const x of t.split('/')) { if (x === '..') a.pop(); else if (x !== '.') a.push(x); } return a.join('/'); };
+  const rels = async p => { const d = await xml(p.replace(/([^/]+)$/, '_rels/$1.rels')), m = {}; all(d, 'Relationship').forEach(r => m[r.getAttribute('Id')] = resolve(p, r.getAttribute('Target'))); return m; };
+  const wb = await xml('xl/workbook.xml'); if (!wb) throw new Error('không phải file .xlsx');
+  const wr = await rels('xl/workbook.xml'), sheets = {}, list = [];
+  all(wb, 'sheet').forEach((e, i) => { const nm = e.getAttribute('name'); list.push(nm); sheets[nm] = {idx:i, path:wr[e.getAttribute('r:id') || e.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')]}; });
+  all(wb, 'definedName').forEach(d => { if (d.getAttribute('name') === '_xlnm.Print_Area' && d.getAttribute('localSheetId') != null) { const nm = list[+d.getAttribute('localSheetId')]; if (sheets[nm]) sheets[nm].area = d.textContent.split(',')[0].split('!').pop().replace(/\$/g, ''); } });
+  const ssd = await xml('xl/sharedStrings.xml'), ss = kids(ssd && ssd.documentElement, 'si').map(si => all(si, 't').filter(t => t.parentElement.localName !== 'rPh').map(t => t.textContent).join(''));
+  const st = await xml('xl/styles.xml'), S0 = st && st.documentElement;
+  const THEME = ['#FFFFFF', '#000000', '#E7E6E6', '#44546A', '#4472C4', '#ED7D31', '#A5A5A5', '#FFC000', '#5B9BD5', '#70AD47'];
+  const IDX = {8:'#000000', 9:'#FFFFFF', 10:'#FF0000', 11:'#00FF00', 12:'#0000FF', 13:'#FFFF00', 64:'#000000', 65:'#FFFFFF'};
+  const col = e => { if (!e) return null; const rgb = e.getAttribute('rgb'), th = e.getAttribute('theme'), ix = e.getAttribute('indexed');
+    if (rgb) return '#' + rgb.slice(-6); if (th != null) return THEME[+th] || null; if (ix != null) return IDX[+ix] || null; return null; };
+  const on = e => !!e && e.getAttribute('val') !== '0' && e.getAttribute('val') !== 'false';
+  const fonts = kids(kid(S0, 'fonts'), 'font').map(f => ({b:on(kid(f, 'b')), i:on(kid(f, 'i')), u:!!kid(f, 'u'), sz:+(kid(f, 'sz') || {getAttribute:() => 11}).getAttribute('val') || 11, color:col(kid(f, 'color')), name:(kid(f, 'name') || {getAttribute:() => 'Arial'}).getAttribute('val')}));
+  const fills = kids(kid(S0, 'fills'), 'fill').map(f => { const p = kid(f, 'patternFill'); return p && p.getAttribute('patternType') === 'solid' ? col(kid(p, 'fgColor')) : null; });
+  const BW = {thin:'1px solid', hair:'1px dotted', dotted:'1px dotted', dashed:'1px dashed', medium:'2px solid', mediumDashed:'2px dashed', thick:'3px solid', double:'3px double', dashDot:'1px dashed', mediumDashDot:'2px dashed', slantDashDot:'2px dashed', dashDotDot:'1px dashed', mediumDashDotDot:'2px dashed'};
+  const borders = kids(kid(S0, 'borders'), 'border').map(b => { const o = {}; for (const k of ['left', 'right', 'top', 'bottom']) { const e = kid(b, k), sty = e && e.getAttribute('style'); if (sty && BW[sty]) o[k] = BW[sty] + ' ' + (col(kid(e, 'color')) || '#000000'); } return o; });
+  const fmts = {}; kids(kid(S0, 'numFmts'), 'numFmt').forEach(n => fmts[n.getAttribute('numFmtId')] = n.getAttribute('formatCode'));
+  const xfs = kids(kid(S0, 'cellXfs'), 'xf').map(x => { const a = kid(x, 'alignment'), nf = x.getAttribute('numFmtId');
+    return {font:fonts[+x.getAttribute('fontId') || 0] || fonts[0], fill:fills[+x.getAttribute('fillId') || 0], bd:borders[+x.getAttribute('borderId') || 0] || {},
+      h:a && a.getAttribute('horizontal'), v:a && a.getAttribute('vertical') || 'bottom', wrap:!!a && ['1', 'true'].includes(a.getAttribute('wrapText')), indent:a && +a.getAttribute('indent') || 0,
+      thou:['3', '4'].includes(nf) || /#,##0/.test(fmts[nf] || ''), dec:nf === '4' || /0\.0/.test(fmts[nf] || '')}; });
+  return {zip, xml, kids, kid, all, rels, sheets, ss, xfs, def:xfs[0] || {font:fonts[0] || {sz:11, name:'Arial'}, bd:{}, v:'bottom'}, media:{}};
+}
+const cr = a => { const m = /^([A-Z]+)(\d+)$/.exec(a.toUpperCase()); let c = 0; for (const ch of m[1]) c = c * 26 + ch.charCodeAt(0) - 64; return [+m[2], c]; };
+async function xlsxSheetHtml(X, name) {
+  const sh = X.sheets[name], d = await X.xml(sh.path), root = d.documentElement, {kid, kids, all} = X;
+  const fmt = kid(root, 'sheetFormatPr'), dCw = +(fmt && fmt.getAttribute('defaultColWidth')) || 8.43, dRh = +(fmt && fmt.getAttribute('defaultRowHeight')) || 15;
+  const cw = {}, colS = {}, hidC = {}; kids(kid(root, 'cols'), 'col').forEach(c => { for (let i = +c.getAttribute('min'); i <= Math.min(+c.getAttribute('max'), 200); i++) { cw[i] = +c.getAttribute('width'); if (c.getAttribute('style')) colS[i] = +c.getAttribute('style'); if (c.getAttribute('hidden') === '1') hidC[i] = 1; } });
+  const rh = {}, hidR = {}, cells = {}; let maxR = 0, maxC = 0;
+  for (const r of kids(kid(root, 'sheetData'), 'row')) {
+    const rn = +r.getAttribute('r'); if (r.getAttribute('ht')) rh[rn] = +r.getAttribute('ht'); if (r.getAttribute('hidden') === '1') hidR[rn] = 1;
+    for (const c of kids(r, 'c')) {
+      const [R, C] = cr(c.getAttribute('r')), t = c.getAttribute('t'), v = kid(c, 'v'), f = kid(c, 'f');
+      let val = v ? v.textContent : '';
+      if (t === 's') val = X.ss[+val] ?? ''; else if (t === 'inlineStr') val = all(c, 't').map(x => x.textContent).join(''); else if (t === 'b') val = val === '1' ? 'TRUE' : 'FALSE';
+      else if (t !== 'str' && t !== 'e' && val !== '') val = +val;
+      cells[R + ',' + C] = {s:+(c.getAttribute('s') || 0), val, f:f && f.textContent, has:c.getAttribute('s') != null};
+      if (val !== '' && val != null) { maxR = Math.max(maxR, R); maxC = Math.max(maxC, C); }
+    }
+  }
+  /* Công thức SUM chưa có giá trị lưu sẵn → tự tính */
+  for (const k in cells) { const c = cells[k], m = c.f && c.val === '' && /^SUM\(([A-Z]+\d+):([A-Z]+\d+)\)$/i.exec(c.f.trim()); if (m) { const [r1, c1] = cr(m[1]), [r2, c2] = cr(m[2]); let s = 0; for (let r = r1; r <= r2; r++) for (let q = c1; q <= c2; q++) { const x = cells[r + ',' + q]; if (x && typeof x.val === 'number') s += x.val; } c.val = s; } }
+  let r1 = 1, c1 = 1, r2 = maxR || 1, c2 = maxC || 1;
+  if (sh.area && /:/.test(sh.area)) { const [a, b] = sh.area.split(':'); [r1, c1] = cr(a); [r2, c2] = cr(b); }
+  const merges = {}, covered = {};
+  all(kid(root, 'mergeCells'), 'mergeCell').forEach(m => { const [a, b] = m.getAttribute('ref').split(':'); if (!b) return; const [ra, ca] = cr(a), [rb, cb] = cr(b); merges[ra + ',' + ca] = [rb, cb]; for (let r = ra; r <= rb; r++) for (let c = ca; c <= cb; c++) if (r !== ra || c !== ca) covered[r + ',' + c] = 1; });
+  const ps = kid(root, 'pageSetup'), land = ps && ps.getAttribute('orientation') === 'landscape';
+  const colPx = c => hidC[c] ? 0 : Math.round((cw[c] ?? dCw) * 7 + 5), rowPx = r => hidR[r] ? 0 : Math.round((rh[r] ?? dRh) * 4 / 3);
+  const xf = (r, c) => { const x = cells[r + ',' + c]; return X.xfs[x ? x.s : (colS[c] ?? 0)] || X.def; };
+  const esc2 = s => String(s).replace(/[&<>]/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;'}[ch]));
+  let W = 0, H = 0; const cx = {}, ry = {};
+  for (let c = c1; c <= c2; c++) { cx[c] = W; W += colPx(c); } for (let r = r1; r <= r2; r++) { ry[r] = H; H += rowPx(r); }
+  /* Viền: dùng border-collapse:separate, mỗi cạnh chung chỉ vẽ 1 lần (trái/trên của ô; phải/dưới chỉ ở mép ngoài) để ảnh không lệch nét */
+  const own = {}, list2 = [];
+  for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) {
+    if (covered[r + ',' + c]) continue;
+    const x = xf(r, c), m = merges[r + ',' + c], re = m ? Math.min(m[0], r2) : r, ce = m ? Math.min(m[1], c2) : c;
+    const o = {r, c, re, ce, x, m, bd:{left:x.bd.left, top:x.bd.top, right:xf(r, ce).bd.right, bottom:xf(re, c).bd.bottom}};
+    list2.push(o); for (let a = r; a <= re; a++) for (let b = c; b <= ce; b++) own[a + ',' + b] = o;
+  }
+  let html = `<table style="border-collapse:separate;border-spacing:0;table-layout:fixed;width:${W}px;background:#fff;font-size:inherit"><colgroup>`;
+  for (let c = c1; c <= c2; c++) html += `<col style="width:${colPx(c)}px">`;
+  html += '</colgroup>';
+  let k2 = 0;
+  for (let r = r1; r <= r2; r++) {
+    html += `<tr style="height:${rowPx(r)}px">`;
+    while (k2 < list2.length && list2[k2].r === r) {
+      const {c, re, ce, x, m} = list2[k2++], L = own[r + ',' + (c - 1)], T = own[(r - 1) + ',' + c];
+      const bd = {left:x.bd.left || (L && L.bd.right), top:x.bd.top || (T && T.bd.bottom), right:ce === c2 ? own[r + ',' + c].bd.right : '', bottom:re === r2 ? own[r + ',' + c].bd.bottom : ''};
+      const cell = cells[r + ',' + c], v = cell ? cell.val : '', f = x.font || X.def.font;
+      let txt = v === '' || v == null ? '' : typeof v === 'number' ? (x.thou ? v.toLocaleString('en-US', {maximumFractionDigits:x.dec ? 2 : 0}) : String(Math.round(v * 1e6) / 1e6)) : String(v);
+      const h = x.h && x.h !== 'general' ? (x.h === 'centerContinuous' ? 'center' : x.h === 'distributed' || x.h === 'justify' ? 'left' : x.h) : (typeof v === 'number' ? 'right' : 'left');
+      const sty = [`font-family:'${f.name}','Times New Roman',serif`, `font-size:${f.sz}pt`, f.b ? 'font-weight:700' : 'font-weight:400', f.i ? 'font-style:italic' : '', f.u ? 'text-decoration:underline' : '', `color:${f.color || '#000'}`,
+        x.fill ? `background:${x.fill}` : '', `text-align:${h}`, `vertical-align:${x.v === 'center' ? 'middle' : x.v === 'top' ? 'top' : 'bottom'}`, `white-space:${x.wrap ? 'pre-wrap' : 'pre'}`, 'overflow:' + (x.wrap || m ? 'hidden' : 'visible'),
+        'padding:1px 3px', 'line-height:1.15', 'word-break:break-word', x.indent ? `padding-left:${3 + x.indent * 9}px` : '',
+        'font-variant-numeric:normal', ...['left', 'top', 'right', 'bottom'].map(k => `border-${k}:${bd[k] || 'none'}`)].filter(Boolean).join(';');
+      html += `<td${m ? ` colspan="${ce - c + 1}" rowspan="${re - r + 1}"` : ''} style="${sty}">${esc2(txt)}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</table>';
+  /* Ảnh (logo) trong sheet */
+  const dr = (await X.rels(sh.path));
+  for (const id in dr) {
+    if (!/drawings\/[^/]+\.xml$/.test(dr[id])) continue;
+    const dd = await X.xml(dr[id]), drel = await X.rels(dr[id]);
+    for (const an of [...all(dd, 'oneCellAnchor'), ...all(dd, 'twoCellAnchor'), ...all(dd, 'absoluteAnchor')]) {
+      const blip = all(an, 'blip')[0]; if (!blip) continue;
+      const rid = blip.getAttribute('r:embed') || blip.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed'), path = drel[rid]; if (!path) continue;
+      const num = (el, t) => +(kid(el, t) || {textContent:0}).textContent, fr = kid(an, 'from'), to = kid(an, 'to'), ext = kid(an, 'ext') || all(an, 'ext')[0], E = 9525;
+      const pos = (e, isTo) => { const c = num(e, 'col') + 1, r = num(e, 'row') + 1; const xx = (c in cx ? cx[c] : c > c2 ? W : 0) + num(e, 'colOff') / E, yy = (r in ry ? ry[r] : r > r2 ? H : 0) + num(e, 'rowOff') / E; return [xx, yy]; };
+      if (!fr) continue;
+      const [x0, y0] = pos(fr); let w, hh;
+      if (to) { const [x1, y1] = pos(to, true); w = x1 - x0; hh = y1 - y0; } else { w = +ext.getAttribute('cx') / E; hh = +ext.getAttribute('cy') / E; }
+      if (!X.media[path]) { const f = X.zip.file(path); if (!f) continue; const ext2 = path.split('.').pop().toLowerCase(); X.media[path] = `data:image/${ext2 === 'jpg' ? 'jpeg' : ext2};base64,` + await f.async('base64'); }
+      html += `<img src="${X.media[path]}" style="position:absolute;left:${x0}px;top:${y0}px;width:${w}px;height:${hh}px">`;
+    }
+  }
+  return {html, W:W + 4, H:H + 4, land};
+}
+window.KDN_pxkHtml = n => xlsxSheetHtml(S.pxk, n);
 async function pxkPng(name) {
   if (!window.html2canvas) throw new Error('chưa tải được thư viện vẽ phiếu');
-  const ws = S.pxk.Sheets[name], html = XLSX.utils.sheet_to_html(ws, {header:'', footer:''});
-  const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;left:-10000px;top:0;width:820px;background:#fff;color:#000;padding:12px;font:12px Arial,sans-serif';
-  box.innerHTML = '<style>.pxk table{border-collapse:collapse;width:100%;background:#fff!important;border-radius:0}.pxk td{background:#fff!important;color:#000!important;font-variant-numeric:normal;border:1px solid #444;padding:3px 5px;vertical-align:top;font:12px Arial,sans-serif;color:#000;white-space:pre-wrap}.pxk td:empty{border-color:#ddd}</style><div class="pxk">' + html.replace(/<script[\s\S]*?<\/script>/gi, '') + '</div>';
+  const r = await xlsxSheetHtml(S.pxk, name), box = document.createElement('div');
+  box.style.cssText = `position:fixed;left:-20000px;top:0;width:${r.W}px;height:${r.H}px;background:#fff;color:#000;overflow:hidden`;
+  box.innerHTML = `<div style="position:relative;width:${r.W}px;height:${r.H}px">${r.html}</div>`;
   document.body.appendChild(box);
-  try { const cv = await html2canvas(box, {scale:2, backgroundColor:'#ffffff', logging:false});
-    return new Uint8Array(await (await new Promise(r => cv.toBlob(r, 'image/png'))).arrayBuffer()); }
+  try { await Promise.all([...box.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
+    const cv = await html2canvas(box, {scale:3, backgroundColor:'#ffffff', logging:false, width:r.W, height:r.H});
+    return {png:new Uint8Array(await (await new Promise(ok => cv.toBlob(ok, 'image/png'))).arrayBuffer()), land:r.land}; }
   finally { box.remove(); }
 }
+
 $('bPdf').addEventListener('click', async () => {
   const btn = $('bPdf'); btn.disabled = true;
   try {
@@ -800,9 +927,10 @@ $('bPdf').addEventListener('click', async () => {
       i++;
       if (p.pxk) {
         say(`Đang ghép ${i}/${seq.length}: Phiếu xuất kho ${p.pxk}`);
-        try { const png = await pxkPng(p.pxk), img = await out.embedPng(png), [W, H] = A4, m = 28;
-          const sc = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height);
-          for (let c = 0; c < p.copies; c++) { out.addPage([W, H]).drawImage(img, {x:(W - img.width * sc) / 2, y:H - m - img.height * sc, width:img.width * sc, height:img.height * sc}); pages++; }
+        try { const r = await pxkPng(p.pxk), img = await out.embedPng(r.png), [W, H] = r.land ? [A4[1], A4[0]] : A4, m = 28;
+          /* Mỗi bản 1 trang A4 đúng hướng giấy của sheet (ngang/dọc), thu vừa lề 1 cm, không cắt nội dung */
+          const sc = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height), w = img.width * sc, h = img.height * sc;
+          for (let c = 0; c < p.copies; c++) { out.addPage([W, H]).drawImage(img, {x:(W - w) / 2, y:H - m - h, width:w, height:h}); pages++; }
         } catch (e) { errs.push('PXK ' + p.pxk + ' (' + (e && e.message || e) + ')'); }
         continue;
       }
@@ -844,8 +972,8 @@ async function onFiles(kind, files) {
       $('fDate').innerHTML = '<option value="">Tất cả</option>' + dates.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
       lab.textContent = `${files[0].name} · sheet "${r.sheet}" · ${r.rows.length} dòng dữ liệu`;
     } else if (kind === 'K') {
-      S.pxk = XLSX.read(await files[0].arrayBuffer(), {type:'array'});
-      lab.textContent = `${files[0].name} · ${S.pxk.SheetNames.length} sheet phiếu xuất kho`;
+      S.pxk = await xlsxOpen(await files[0].arrayBuffer());
+      lab.textContent = `${files[0].name} · ${Object.keys(S.pxk.sheets).length} sheet`;
     } else {
       const list = await readPdfs(files);
       if (kind === 'P') S.po = list; else S.hd = list;
