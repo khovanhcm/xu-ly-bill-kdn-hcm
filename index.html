@@ -544,8 +544,12 @@ function build() {
     const bx = boxDims(g.sl);
     return {...g, ten:c.ten, sdt:c.sdt, ma:o.ma || g.ma0 || findKho(g.diem), kien:o.kien || '1', kg:P.kgFormula ? String(P.kgFormula(g.sl)) : (o.kg || ''), dai:bx ? bx[0] : o.dai || '', rong:bx ? bx[1] : o.rong || '', cao:bx ? bx[2] : o.cao || ''};
   });
+  /* TITANI: bảng, file Excel tạo bill, tem và PDF cùng 1 thứ tự: Kho TT phát cuối → mã kho nhận → PO */
+  if (P.sortKtt) { S.groups.sort(cmpKtt); S.groups.forEach(g => { if (g.pos) { g.pos.sort(); g.po = g.pos.join(', '); } }); }
   render();
 }
+const numLead = s => { const m = /^\d+/.exec(String(s || '')); return m ? +m[0] : Infinity; };
+function cmpKtt(a, b) { const ka = ktt(a.ma), kb = ktt(b.ma); return numLead(ka) - numLead(kb) || ka.localeCompare(kb, 'vi') || numLead(a.ma) - numLead(b.ma) || String(a.ma).localeCompare(String(b.ma)); }
 function ktt(ma) { const t = S.tuyen[ma]; return t ? t[1] : ''; }
 function note(g) {
   if (P.noteKind === 'titani') { const sp = [...g.sp].map(([n, q]) => g.sp.size > 1 ? `${spCode(n)} (${q.toLocaleString('vi-VN')})` : spCode(n)).join(', ');
@@ -939,7 +943,7 @@ $('bPdf').addEventListener('click', async () => {
     const mode = document.querySelector('input[name=pm]:checked').value;
     if (P.pxk) {
       /* TITANI: theo Kho TT phát cuối; mỗi PO: Phiếu xuất kho x2 → PO → Hoá đơn */
-      const G = [...S.groups].sort((a, b) => (ktt(a.ma) || '~').localeCompare(ktt(b.ma) || '~', 'vi') || String(a.ma).localeCompare(String(b.ma)));
+      const G = S.groups;   /* đã sắp sẵn giống thứ tự bill trong file Excel */
       for (const g of G) for (const po of posOf(g)) { const sh = pxkSheet(po); if (sh) seq.push({pxk:sh, po, copies:2}); seq.push(...matchPdf(S.po, po, g.diem), ...hdByPo(po)); }
     } else if (mode === 'pair') S.groups.forEach(g => seq.push(...poFiles(g), ...hdFiles(g)));
     else { S.groups.forEach(g => seq.push(...poFiles(g))); S.groups.forEach(g => seq.push(...hdFiles(g))); }
