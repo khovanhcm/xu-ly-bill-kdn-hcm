@@ -32,6 +32,7 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 
 ## Yêu cầu riêng theo NCC (biến `CUSTOM` trong `index.html`)
 - **MUTOSI**: sheet "ĐMX", 1 bill = điểm bán + PO, gộp PDF PO + HĐ; ghi chú thêm "- Hoàn Chứng từ về cho Quí - 83281 Kho 2393".
+- **TITANI**: sheet "PO" (A PO, E Sản phẩm, F SL, I Mã kho nhận, J Tên kho nhận), gộp theo mã kho nhận. Nạp thêm file Excel Phiếu xuất kho (mỗi sheet tên = PO). PDF A4 sắp theo Kho TT phát cuối, mỗi PO: Phiếu xuất kho ×2 → PO (Don_dat_hang: Tên Shop_PO_Ngày) → Hoá đơn (PO - Số HĐ). Trọng lượng = tổng SL / 10 × 5,4. Ghi chú: PO - Số Hoá đơn (lấy từ tên file HĐ) - Sản phẩm (mã cuối tên SP) - Tổng sản phẩm - Kho TT Phát cuối - Hoàn chứng từ. Kho không có trong tuyến dùng sheet "5. TUYẾN BHX" (đã gộp vào `tuyen.json`).
 - **TARA**: sheet "DMX" (tên cũ "DMX kho lẻ" vẫn đọc được) (B Số đơn hàng, C PO, E Mã kho nhận, I Tên SP, J SL). Các dòng cùng mã kho nhận gộp 1 bill; Kho nhận = mã kho; người nhận QLST - 0326147986; Trọng lượng = KG/1 SP × tổng SL; ghi chú "PO: … - Tổng … - Sản phẩm … - Kho TT Phát cuối: …"; không có PDF.
 
 ## Cập nhật Tracking (mục 6)
@@ -41,5 +42,5 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 
 ## Dữ liệu
 - `tuyen.json`: từ Google Sheets "TUYẾN GNNB TGDĐ-ĐMX-AK-AVA", sheet "Tuyến Tổng hợp". Dạng `{"mã kho": [tên kho, KTT phụ trách, hình thức VC, tỉnh]}`.
-- Thư viện chạy offline trong `lib/` (SheetJS 0.18.5, JSZip 3.10.1, pdf-lib 1.17.1, qrcode-generator 1.4.4, pdf.js 3.11.174).
+- Thư viện chạy offline trong `lib/` (SheetJS 0.18.5, JSZip 3.10.1, pdf-lib 1.17.1, html2canvas 1.4.1, qrcode-generator 1.4.4, pdf.js 3.11.174).
 - Mã khách hàng theo NCC (sheet "3. DANH SÁCH ĐỐI TÁC": Mã Nhà Cung cấp, Tên) nằm trong biến `NCC` ở `index.html`; Tên người gửi = "Mã - Tên".

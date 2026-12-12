@@ -86,6 +86,7 @@ h2{margin:0 0 10px;font-size:16px;font-weight:600}
     <div class="drop">
       <div class="fileRow" id="rowX"><span class="num">1</span><b id="lX">File Excel Import</b><small id="nX">Chưa chọn file .xlsx</small><label class="btn">Chọn file<input type="file" id="fX" accept=".xlsx,.xls,.xlsm,.csv" hidden></label></div>
       <div class="fileRow" id="rowP"><span class="num">2</span><b id="lP">File nén PO</b><small id="nP">Chưa chọn file .zip (hoặc chọn nhiều PDF)</small><label class="btn">Chọn file<input type="file" id="fP" accept=".zip,.pdf" multiple hidden></label></div>
+      <div class="fileRow" id="rowK" hidden><span class="num">4</span><b>File Excel Phiếu xuất kho (mỗi sheet = 1 PO)</b><small id="nK">Chưa chọn file .xlsx</small><label class="btn">Chọn file<input type="file" id="fK" accept=".xlsx,.xls,.xlsm" hidden></label></div>
       <div class="fileRow" id="rowH"><span class="num">3</span><b id="lH">File nén Hoá đơn</b><small id="nH">Chưa chọn file .zip (hoặc chọn nhiều PDF)</small><label class="btn">Chọn file<input type="file" id="fH" accept=".zip,.pdf" multiple hidden></label></div>
     </div>
     <p class="note">Kéo thả file vào từng ô cũng được. File chỉ xử lý trong trình duyệt, không gửi đi đâu.</p>
@@ -290,6 +291,7 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
 <script src="lib/jszip.min.js"></script>
 <script src="lib/pdf-lib.min.js"></script>
 <script src="lib/qrcode.min.js"></script>
+<script src="lib/html2canvas.min.js"></script>
 <script src="lib/pdf.min.js"></script>
 <script src="lib/pdf.worker.min.js"></script>
 <script>
@@ -305,7 +307,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s ?? '').normalize('NFC').toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const say = (t, cls) => { const m = $('msg'); m.textContent = t; m.className = 'msg ' + (cls || ''); };
-const S = {tuyen:{}, byName:new Map(), byTail:new Map(), rows:[], groups:[], po:[], hd:[], xName:''};
+const S = {tuyen:{}, byName:new Map(), byTail:new Map(), rows:[], groups:[], po:[], hd:[], pxk:null, xName:''};
 
 /* ---------- Thông tin gửi: nhớ trong trình duyệt ---------- */
 /* ---------- Đối tác (NCC): mỗi NCC một cấu hình theo sheet "1.DATA - YÊU CẦU". Thêm NCC = thêm 1 mục ở đây ----------
@@ -320,6 +322,12 @@ const BASE = {mode:'po', pdf:true, sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg
          người nhận "QLST" - 0326147986; Trọng lượng = KG nhập × tổng SL; không có PDF. */
 const CUSTOM = {
   MUTOSI: {noteTail:'- Hoàn Chứng từ về cho Quí - 83281 Kho 2393'},
+  /* TITANI: sheet "PO" (A PO, E Sản phẩm, F SL, I Mã kho nhận, J Tên kho nhận); gộp theo mã kho nhận; PDF A4 theo Kho TT phát cuối,
+     mỗi PO: Phiếu xuất kho x2 (sheet tên = PO trong file Excel PXK) -> PO (Tên Shop_PO_Ngày) -> Hoá đơn (PO - Số HĐ);
+     Trọng lượng = tổng SL / 10 x 5,4; ghi chú PO - Số HĐ - Sản phẩm (mã cuối tên) - Tổng - Kho TT phát cuối - Hoàn chứng từ. */
+  TITANI: {mode:'kho', pdf:true, pxk:true, sortKtt:true, hdByPo:true, noteKind:'titani', sheet:'PO', cols:{po:0, sp:4, sl:5, ma:8, ten:9},
+    recv:{ten:'QLST', sdt:'0326147986'}, kgFormula:sl => Math.round(sl / 10 * 5.4 * 100) / 100, noteTail:'- Hoàn Chứng từ về cho Quí - 83281 Kho 2393',
+    zipPO:'Don_dat_hang', zipHD:'Hoá Đơn', poName:'Tên Shop_PO_Ngày tháng xuất', hdName:'PO - Số Hoá đơn'},
   TARA: {mode:'kho', pdf:false, sheet:'DMX', sheetAlt:['DMX kho lẻ'], cols:{don:1, po:2, ma:4, sp:8, sl:9}, recv:{ten:'QLST', sdt:'0326147986'}, kgPerUnit:true, temBySl:true}  /* tạm thời: số tem = tổng sản phẩm */
 };
 const byNorm = (o, n) => { const k = Object.keys(o).find(x => norm(x) === norm(n)); return k ? o[k] : undefined; };
@@ -363,15 +371,19 @@ function applyPartner(id) {
   $('lP').textContent = `File nén ${P.zipPO} (PO)`;
   $('lH').textContent = `File nén ${P.zipHD} (Hoá đơn)`;
   $('ruleX').textContent = `Excel (${P.name}): đọc sheet "${P.sheet}" (không có thì sheet đầu). ${L(c.chuoi)} Chuỗi · ${L(c.diem)} Tên điểm bán · ${L(c.lh)} Liên hệ (used - Họ tên - SĐT) · ${L(c.tg)} Thời gian gửi · ${L(c.tinh)} Tỉnh · ${L(c.po)} PO · ${L(c.od)} Mã OD · ${L(c.hd)} Số HĐ · ${L(c.sl)} Số lượng. Dòng không có PO hoặc số lượng không phải số bị bỏ qua.`;
-  if (P.mode === 'kho') $('ruleX').textContent = `Excel (${P.name}): đọc sheet "${P.sheet}" (không có thì sheet đầu). ${L(c.don)} Số đơn hàng · ${L(c.po)} PO · ${L(c.ma)} Mã kho nhận · ${L(c.sp)} Tên sản phẩm · ${L(c.sl)} Số lượng. Các dòng cùng mã kho nhận gộp thành 1 bill. Người nhận ${P.recv.ten} - ${P.recv.sdt}. Trọng lượng bill = KG/SP × tổng SL.`;
+  if (P.mode === 'kho') { const nm = {don:'Số đơn hàng', po:'PO', ma:'Mã kho nhận', ten:'Tên kho nhận', sp:'Tên sản phẩm', sl:'Số lượng'};
+    $('ruleX').textContent = `Excel (${P.name}): đọc sheet "${P.sheet}" (không có thì sheet đầu). ` + Object.keys(nm).filter(k => c[k] != null).map(k => L(c[k]) + ' ' + nm[k]).join(' · ')
+      + `. Các dòng cùng mã kho nhận gộp thành 1 bill. Người nhận ${P.recv.ten} - ${P.recv.sdt}. ` + (P.kgFormula ? 'Trọng lượng = tổng SL / 10 x 5,4 (tự tính).' : 'Trọng lượng bill = KG/SP x tổng SL.'); }
   ['rowP','rowH','bPdf','pdfMode'].forEach(id => $(id).hidden = !P.pdf);
+  $('rowK').hidden = !P.pxk; $('pdfMode').hidden = !P.pdf || !!P.sortKtt; S.pxk = null; $('nK').textContent = 'Chưa chọn file .xlsx'; $('rowK').classList.remove('has');
   $('ruleP').hidden = !P.pdf;
   if (typeof tLoad === 'function') { T.bills = []; T.rows = []; tLoad(); tRender(); $('nT').textContent = 'Chưa chọn file .pdf (chọn nhiều file hoặc .zip đều được)'; $('rowT').classList.remove('has'); tSay(''); }
   $('bTpl').textContent = P.mode === 'kho' ? 'Tải file mẫu (Mã kho, Kiện, KG/SP, D, R, C)' : 'Tải file mẫu (PO, Kiện, KG, D, R, C)';
-  $('hFiles').textContent = P.pdf ? 'Nhập 3 file' : 'Nhập file Excel';
+  $('hFiles').textContent = P.pxk ? 'Nhập 4 file' : P.pdf ? 'Nhập 3 file' : 'Nhập file Excel';
   $('fDate').parentElement.hidden = P.mode === 'kho';
   $('bKg').previousSibling.textContent = P.kgPerUnit ? 'KG / 1 sản phẩm' : 'Trọng lượng (kg)';
-  $('ruleP').textContent = `PDF: file PO tên "${P.poName}", file HĐ tên "${P.hdName}": khớp theo phần sau dấu _ cuối (bỏ số 0 đầu). Mỗi trang được đưa về khổ A4, giữ tỉ lệ.`;
+  $('ruleP').textContent = P.pxk ? `PDF A4 (${P.name}): sắp theo Kho TT phát cuối; mỗi PO gồm Phiếu xuất kho x2 (sheet tên = PO trong file Excel PXK) → file PO "${P.poName}" → file Hoá đơn "${P.hdName}" (số HĐ lấy từ tên file).`
+    : `PDF: file PO tên "${P.poName}", file HĐ tên "${P.hdName}": khớp theo phần sau dấu _ cuối (bỏ số 0 đầu). Mỗi trang được đưa về khổ A4, giữ tỉ lệ.`;
   /* đổi NCC: xoá file đã nạp để không lẫn dữ liệu */
   S.rows = []; S.groups = []; S.po = []; S.hd = [];
   [['X','Chưa chọn file .xlsx'],['P','Chưa chọn file .zip (hoặc chọn nhiều PDF)'],['H','Chưa chọn file .zip (hoặc chọn nhiều PDF)']].forEach(([k, t]) => { $('n' + k).textContent = t; $('row' + k).classList.remove('has'); });
@@ -448,7 +460,7 @@ async function readExcel(file) {
     aoa.forEach((r, i) => {
       const g = k => String(r[c[k]] ?? '').trim(), ma = g('ma').replace(/\.0+$/, ''), sl = toNum(r[c.sl]);
       if (!ma || !/\d/.test(ma) || isNaN(sl)) return;
-      rows.push({line:i + 1, diem:ma, ma, don:g('don'), po:g('po'), sp:g('sp'), sl, chuoi:'', lh:'', tg:'', tinh:'', od:'', hd:''});
+      rows.push({line:i + 1, diem:ma, ma, don:c.don != null ? g('don') : '', ten:c.ten != null ? g('ten') : '', po:g('po'), sp:g('sp'), sl, chuoi:'', lh:'', tg:'', tinh:'', od:'', hd:''});
     });
     return {rows, sheet:name};
   }
@@ -508,44 +520,56 @@ function build() {
   const old = new Map(S.groups.map(g => [g.key, g]));
   S.groups = [...map.values()].map(g => {
     const c = P.recv ? P.recv : splitContact(g.lh), o = old.get(g.key) || {};
-    if (P.mode === 'kho') { g.po = g.pos.join(', '); const t = S.tuyen[g.ma0]; g.diem = t ? g.ma0 + ' - ' + t[0] : g.ma0; }
-    return {...g, ten:c.ten, sdt:c.sdt, ma:o.ma || g.ma0 || findKho(g.diem), kien:o.kien || '1', kg:o.kg || '', dai:o.dai || '', rong:o.rong || '', cao:o.cao || ''};
+    if (P.mode === 'kho') { g.po = g.pos.join(', '); const t = S.tuyen[g.ma0], r0 = S.rows.find(r => r.ma === g.ma0 && r.ten); g.diem = t ? g.ma0 + ' - ' + t[0] : (r0 ? g.ma0 + ' - ' + r0.ten : g.ma0); }
+    return {...g, ten:c.ten, sdt:c.sdt, ma:o.ma || g.ma0 || findKho(g.diem), kien:o.kien || '1', kg:P.kgFormula ? String(P.kgFormula(g.sl)) : (o.kg || ''), dai:o.dai || '', rong:o.rong || '', cao:o.cao || ''};
   });
   render();
 }
 function ktt(ma) { const t = S.tuyen[ma]; return t ? t[1] : ''; }
 function note(g) {
+  if (P.noteKind === 'titani') { const sp = [...g.sp].map(([n, q]) => g.sp.size > 1 ? `${spCode(n)} (${q.toLocaleString('vi-VN')})` : spCode(n)).join(', ');
+    return `PO: ${posOf(g).join(', ')} - Số Hoá đơn: ${hdNums(g).join(', ') || '(chưa có file HĐ)'} - Sản phẩm: ${sp} - Tổng sản phẩm: ${g.sl.toLocaleString('vi-VN')} - Kho TT Phát cuối: ${ktt(g.ma) || '(chưa xác định)'} ${P.noteTail}`; }
   if (P.mode === 'kho') { const sp = [...g.sp].map(([n, q]) => g.sp.size > 1 ? `${n} (${q.toLocaleString('vi-VN')})` : n).join(', ');
     return `PO: ${g.po} - Tổng ${g.sl.toLocaleString('vi-VN')} - Sản phẩm ${sp} - Kho TT Phát cuối: ${ktt(g.ma) || '(chưa xác định)'}`; }
   return noteMain(g) + (P.noteTail ? ' ' + P.noteTail : '');
 }
 function noteMain(g) { return `PO: ${g.po} - Số Hoá đơn: ${g.hd.join(', ')} - Tổng sản phẩm: ${g.sl.toLocaleString('vi-VN')} - Kho TT Phát cuối: ${ktt(g.ma) || '(chưa xác định)'}`; }
 
+/* PO của bill, file PDF PO / Hoá đơn khớp (TITANI: file HĐ tên "PO - Số HĐ" → khớp theo PO, số HĐ lấy từ tên file) */
+const posOf = g => (g.pos && g.pos.length) ? g.pos : [g.po];
+const poFiles = g => posOf(g).flatMap(po => matchPdf(S.po, po, g.diem));
+const hdByPo = po => S.hd.filter(p => p.full.includes(an(po)));
+const hdFiles = g => P.hdByPo ? posOf(g).flatMap(hdByPo) : g.hd.flatMap(h => matchPdf(S.hd, h));
+const hdMissing = g => P.hdByPo ? posOf(g).filter(po => !hdByPo(po).length) : g.hd.filter(h => !matchPdf(S.hd, h).length);
+const hdNums = g => P.hdByPo ? [...new Set(hdFiles(g).map(p => p.name.replace(/\.pdf$/i, '').split(/\s+-\s+|-/).pop().trim()))] : g.hd;
+const pxkSheet = po => { if (!S.pxk) return ''; const k = an(po), N = S.pxk.SheetNames; return N.find(n => an(n) === k) || N.find(n => an(n).length >= 6 && (an(n).includes(k) || k.includes(an(n)))) || ''; };
+const spCode = n => { const t = String(n || '').trim().split(/\s+/); return t[t.length - 1] || ''; };
 function render() {
   const G = S.groups;
   if (!G.length) { $('tbl').innerHTML = '<p class="empty">' + (S.rows.length ? 'Không có dòng nào theo bộ lọc.' : (P.mode === 'kho' ? 'Không đọc được dòng dữ liệu nào (cần cột E có mã kho nhận và cột J là số).' : 'Không đọc được dòng dữ liệu nào (cần cột H có PO và cột Q là số).')) + '</p>'; $('kpis').innerHTML = ''; ['bPdf','bXls','bTem'].forEach(b => $(b).disabled = true); return; }
-  let mPo = 0, mHd = 0, mKho = 0, mPh = 0;
+  let mPo = 0, mHd = 0, mKho = 0, mPh = 0, mK = 0;
   const body = G.map((g, i) => {
-    const po = matchPdf(S.po, g.po, g.diem), hd = g.hd.flatMap(h => matchPdf(S.hd, h));
-    const hdMiss = g.hd.filter(h => !matchPdf(S.hd, h).length);
+    const po = poFiles(g), hd = hdFiles(g), hdMiss = hdMissing(g);
+    const kMiss = P.pxk && S.pxk ? posOf(g).filter(x => !pxkSheet(x)).length : 0; if (kMiss) mK++;
     if (S.po.length && !po.length) mPo++; if (S.hd.length && hdMiss.length) mHd++;
     const k = ktt(g.ma); if (!k) mKho++; if (!g.ten || !g.sdt) mPh++;
     const tagP = !S.po.length ? '<span class="tag warn">chưa nạp</span>' : po.length ? `<span class="tag ok">${po.length} file</span>` : '<span class="tag bad">thiếu</span>';
     const tagH = !S.hd.length ? '<span class="tag warn">chưa nạp</span>' : !hdMiss.length ? `<span class="tag ok">${hd.length} file</span>` : `<span class="tag bad">thiếu ${hdMiss.length}</span>`;
     return `<tr><td class="n">${i + 1}</td><td>${esc(g.diem)}${P.mode === 'kho' ? '' : `<br><small style="color:var(--muted)">${esc(g.chuoi)} · ${esc(g.tinh)} · ${esc(g.tg)}</small>`}</td>
       <td><input data-i="${i}" value="${esc(g.ma)}" aria-label="Mã kho dòng ${i + 1}"></td><td>${k ? esc(k) : '<span class="tag bad">không có tuyến</span>'}</td>
-      ${P.mode === 'kho' ? `<td>${esc(g.po)}<br><small style="color:var(--muted)">ĐH: ${esc(g.don.join(', ') || '—')}</small></td><td>${esc([...g.sp].map(([n, q]) => n + ' (' + q + ')').join(', '))}</td>` : `<td>${esc(g.po)}<br><small style="color:var(--muted)">OD: ${esc(g.od.join(', ') || '—')}</small></td><td>${esc(g.hd.join(', '))}</td>`}<td class="n">${g.sl.toLocaleString('vi-VN')}</td>
+      ${P.mode === 'kho' ? `<td>${esc(g.po)}${P.cols.don != null ? `<br><small style="color:var(--muted)">ĐH: ${esc(g.don.join(', ') || '—')}</small>` : ''}</td><td>${esc([...g.sp].map(([n, q]) => n + ' (' + q + ')').join(', '))}</td>` : `<td>${esc(g.po)}<br><small style="color:var(--muted)">OD: ${esc(g.od.join(', ') || '—')}</small></td><td>${esc(g.hd.join(', '))}</td>`}<td class="n">${g.sl.toLocaleString('vi-VN')}</td>
       <td>${esc(g.ten) || '<span class="tag bad">trống</span>'}<br><small>${esc(g.sdt) || '<span class="tag bad">không có SĐT</span>'}</small></td>
       ${DIMF.map(f => `<td><input class="s${g[f] === '' ? ' miss' : ''}" data-i="${i}" data-f="${f}" value="${esc(g[f])}" inputmode="decimal" aria-label="${DIML[f]} dòng ${i + 1}"></td>`).join('')}
       ${P.pdf ? `<td>${tagP}</td><td>${tagH}</td>` : ''}</tr>`;
   }).join('');
-  $('tbl').innerHTML = `<table><thead><tr><th>#</th><th>Điểm bán</th><th>Mã kho</th><th>Kho TT phát cuối</th><th>${P.mode === 'kho' ? 'PO / Số đơn hàng' : 'PO'}</th><th>${P.mode === 'kho' ? 'Sản phẩm' : 'Số HĐ'}</th><th>SL</th><th>Người nhận</th><th>Kiện</th><th>${P.kgPerUnit ? 'KG/SP' : 'KG'}</th><th>Dài</th><th>Rộng</th><th>Cao</th>${P.pdf ? '<th>PDF PO</th><th>PDF HĐ</th>' : ''}</tr></thead><tbody>${body}</tbody></table>`;
+  $('tbl').innerHTML = `<table><thead><tr><th>#</th><th>Điểm bán</th><th>Mã kho</th><th>Kho TT phát cuối</th><th>${P.mode === 'kho' && P.cols.don != null ? 'PO / Số đơn hàng' : 'PO'}</th><th>${P.mode === 'kho' ? 'Sản phẩm' : 'Số HĐ'}</th><th>SL</th><th>Người nhận</th><th>Kiện</th><th>${P.kgPerUnit ? 'KG/SP' : 'KG'}</th><th>Dài</th><th>Rộng</th><th>Cao</th>${P.pdf ? '<th>PDF PO</th><th>PDF HĐ</th>' : ''}</tr></thead><tbody>${body}</tbody></table>`;
   const sl = G.reduce((a, g) => a + g.sl, 0);
   const K = [[G.length, P.mode === 'kho' ? 'bill (gộp theo mã kho nhận)' : 'bill (điểm bán + PO)'], [sl.toLocaleString('vi-VN'), 'tổng sản phẩm'], [mKho, 'thiếu Kho TT', mKho], [mPh, 'thiếu tên/SĐT nhận', mPh]];
   const mDim = G.filter(g => DIMF.some(f => g[f] === '')).length; K.push([mDim, 'thiếu kiện/KG/kích thước', mDim]);
-  if (S.po.length) K.push([mPo, 'thiếu PDF PO', mPo]); if (S.hd.length) K.push([mHd, 'thiếu PDF HĐ', mHd]);
+  if (S.po.length) K.push([mPo, 'thiếu PDF PO', mPo]);
+  if (P.pxk && S.pxk) K.push([mK, 'thiếu phiếu xuất kho', mK]); if (S.hd.length) K.push([mHd, 'thiếu PDF HĐ', mHd]);
   $('kpis').innerHTML = K.map(k => `<div class="kpi ${k[2] ? 'bad' : ''}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
-  $('bXls').disabled = $('bTem').disabled = $('bFill').disabled = $('bAll').disabled = $('bTpl').disabled = false; $('bPdf').disabled = !(S.po.length || S.hd.length);
+  $('bXls').disabled = $('bTem').disabled = $('bFill').disabled = $('bAll').disabled = $('bTpl').disabled = false; $('bPdf').disabled = !(S.po.length || S.hd.length || S.pxk);
   runReady(); renderTem(); if (T.bills.length) tBuild();
 }
 $('tbl').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; const f = e.target.dataset.f || 'ma'; S.groups[i][f] = e.target.value.trim(); render(); });
@@ -747,18 +771,42 @@ $('bTem').addEventListener('click', () => {
   save(`In_tem_kien_${P.name}_${stamp()}.xlsx`, xlsxBlob(wb)).then(() => { if (bad.length) say($('msg').textContent + ` · Bỏ qua ${bad.length} điểm bán chưa có mã kho.`, 'err'); });
 });
 
+/* Phiếu xuất kho: vẽ sheet Excel (tên = PO) thành ảnh trang A4 */
+async function pxkPng(name) {
+  if (!window.html2canvas) throw new Error('chưa tải được thư viện vẽ phiếu');
+  const ws = S.pxk.Sheets[name], html = XLSX.utils.sheet_to_html(ws, {header:'', footer:''});
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:-10000px;top:0;width:820px;background:#fff;color:#000;padding:12px;font:12px Arial,sans-serif';
+  box.innerHTML = '<style>.pxk table{border-collapse:collapse;width:100%;background:#fff!important;border-radius:0}.pxk td{background:#fff!important;color:#000!important;font-variant-numeric:normal;border:1px solid #444;padding:3px 5px;vertical-align:top;font:12px Arial,sans-serif;color:#000;white-space:pre-wrap}.pxk td:empty{border-color:#ddd}</style><div class="pxk">' + html.replace(/<script[\s\S]*?<\/script>/gi, '') + '</div>';
+  document.body.appendChild(box);
+  try { const cv = await html2canvas(box, {scale:2, backgroundColor:'#ffffff', logging:false});
+    return new Uint8Array(await (await new Promise(r => cv.toBlob(r, 'image/png'))).arrayBuffer()); }
+  finally { box.remove(); }
+}
 $('bPdf').addEventListener('click', async () => {
   const btn = $('bPdf'); btn.disabled = true;
   try {
     const {PDFDocument} = PDFLib, out = await PDFDocument.create();
     const A4 = [595.28, 841.89], cache = new Map(), used = new Set(), seq = [];
     const mode = document.querySelector('input[name=pm]:checked').value;
-    const poOf = g => matchPdf(S.po, g.po, g.diem), hdOf = g => g.hd.flatMap(h => matchPdf(S.hd, h));
-    if (mode === 'pair') S.groups.forEach(g => seq.push(...poOf(g), ...hdOf(g)));
-    else { S.groups.forEach(g => seq.push(...poOf(g))); S.groups.forEach(g => seq.push(...hdOf(g))); }
+    if (P.pxk) {
+      /* TITANI: theo Kho TT phát cuối; mỗi PO: Phiếu xuất kho x2 → PO → Hoá đơn */
+      const G = [...S.groups].sort((a, b) => (ktt(a.ma) || '~').localeCompare(ktt(b.ma) || '~', 'vi') || String(a.ma).localeCompare(String(b.ma)));
+      for (const g of G) for (const po of posOf(g)) { const sh = pxkSheet(po); if (sh) seq.push({pxk:sh, po, copies:2}); seq.push(...matchPdf(S.po, po, g.diem), ...hdByPo(po)); }
+    } else if (mode === 'pair') S.groups.forEach(g => seq.push(...poFiles(g), ...hdFiles(g)));
+    else { S.groups.forEach(g => seq.push(...poFiles(g))); S.groups.forEach(g => seq.push(...hdFiles(g))); }
     let pages = 0, i = 0, errs = [];
     for (const p of seq) {
-      i++; if (used.has(p.path)) continue; used.add(p.path);
+      i++;
+      if (p.pxk) {
+        say(`Đang ghép ${i}/${seq.length}: Phiếu xuất kho ${p.pxk}`);
+        try { const png = await pxkPng(p.pxk), img = await out.embedPng(png), [W, H] = A4, m = 28;
+          const sc = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height);
+          for (let c = 0; c < p.copies; c++) { out.addPage([W, H]).drawImage(img, {x:(W - img.width * sc) / 2, y:H - m - img.height * sc, width:img.width * sc, height:img.height * sc}); pages++; }
+        } catch (e) { errs.push('PXK ' + p.pxk + ' (' + (e && e.message || e) + ')'); }
+        continue;
+      }
+      if (used.has(p.path)) continue; used.add(p.path);
       say(`Đang ghép PDF ${i}/${seq.length}: ${p.name}`);
       try {
         const src = await PDFDocument.load(await p.get(), {ignoreEncryption:true});
@@ -778,8 +826,8 @@ $('bPdf').addEventListener('click', async () => {
       } catch (e) { errs.push(p.name + ' (' + (e && e.message || e) + ')'); }
     }
     if (!pages) { say('Không có trang PDF nào khớp với PO / số HĐ.', 'err'); return; }
-    await save(`PO_HoaDon_${P.name}_${stamp()}.pdf`, new Blob([await out.save()], {type:'application/pdf'}));
-    say($('msg').textContent + ` · ${used.size} file, ${pages} trang A4` + (errs.length ? ` · Lỗi đọc: ${errs.join(', ')}` : ''), errs.length ? 'err' : 'ok');
+    await save(`${P.pxk ? 'PXK_PO_HoaDon' : 'PO_HoaDon'}_${P.name}_${stamp()}.pdf`, new Blob([await out.save()], {type:'application/pdf'}));
+    say($('msg').textContent + ` · ${used.size} file PDF${P.pxk ? ' + phiếu xuất kho' : ''}, ${pages} trang A4` + (errs.length ? ` · Lỗi đọc: ${errs.join(', ')}` : ''), errs.length ? 'err' : 'ok');
   } catch (e) { say('Lỗi ghép PDF: ' + (e && e.message || e), 'err'); }
   finally { btn.disabled = false; }
 });
@@ -787,7 +835,7 @@ $('bPdf').addEventListener('click', async () => {
 /* ---------- Gắn file ---------- */
 async function onFiles(kind, files) {
   files = [...files]; if (!files.length) return;
-  const row = {X:'rowX', P:'rowP', H:'rowH'}[kind], lab = $('n' + kind);
+  const row = {X:'rowX', P:'rowP', H:'rowH', K:'rowK'}[kind], lab = $('n' + kind);
   try {
     if (kind === 'X') {
       if (!window.XLSX) throw new Error('chưa tải được thư viện Excel, kiểm tra mạng');
@@ -795,6 +843,9 @@ async function onFiles(kind, files) {
       const dates = [...new Set(r.rows.map(x => x.tg).filter(Boolean))];
       $('fDate').innerHTML = '<option value="">Tất cả</option>' + dates.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
       lab.textContent = `${files[0].name} · sheet "${r.sheet}" · ${r.rows.length} dòng dữ liệu`;
+    } else if (kind === 'K') {
+      S.pxk = XLSX.read(await files[0].arrayBuffer(), {type:'array'});
+      lab.textContent = `${files[0].name} · ${S.pxk.SheetNames.length} sheet phiếu xuất kho`;
     } else {
       const list = await readPdfs(files);
       if (kind === 'P') S.po = list; else S.hd = list;
@@ -804,7 +855,7 @@ async function onFiles(kind, files) {
     if (S.rows.length) build();
   } catch (e) { lab.textContent = 'Không đọc được: ' + (e && e.message || e); $(row).classList.remove('has'); }
 }
-[['X','fX'],['P','fP'],['H','fH']].forEach(([k, id]) => {
+[['X','fX'],['P','fP'],['H','fH'],['K','fK']].forEach(([k, id]) => {
   $(id).addEventListener('change', e => { onFiles(k, e.target.files); e.target.value = ''; });
   const row = $('row' + k);
   row.addEventListener('dragover', e => { e.preventDefault(); row.classList.add('drag'); });
