@@ -927,10 +927,15 @@ $('bPdf').addEventListener('click', async () => {
       i++;
       if (p.pxk) {
         say(`Đang ghép ${i}/${seq.length}: Phiếu xuất kho ${p.pxk}`);
-        try { const r = await pxkPng(p.pxk), img = await out.embedPng(r.png), [W, H] = r.land ? [A4[1], A4[0]] : A4, m = 28;
-          /* Mỗi bản 1 trang A4 đúng hướng giấy của sheet (ngang/dọc), thu vừa lề 1 cm, không cắt nội dung */
-          const sc = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height), w = img.width * sc, h = img.height * sc;
-          for (let c = 0; c < p.copies; c++) { out.addPage([W, H]).drawImage(img, {x:(W - w) / 2, y:H - m - h, width:w, height:h}); pages++; }
+        try { const r = await pxkPng(p.pxk), img = await out.embedPng(r.png), [W, H] = A4, m = 28, rot = img.width > img.height;
+          /* Mọi trang đều A4 dọc để in 1 lần: phiếu khổ ngang được xoay 90° (đầu phiếu quay sang trái), thu vừa lề 1 cm, không cắt nội dung */
+          const sc = rot ? Math.min((H - 2 * m) / img.width, (W - 2 * m) / img.height) : Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height), w = img.width * sc, h = img.height * sc;
+          for (let c = 0; c < p.copies; c++) {
+            const pg = out.addPage([W, H]);
+            if (rot) pg.drawImage(img, {x:(W - h) / 2 + h, y:(H - w) / 2, width:w, height:h, rotate:PDFLib.degrees(90)});
+            else pg.drawImage(img, {x:(W - w) / 2, y:H - m - h, width:w, height:h});
+            pages++;
+          }
         } catch (e) { errs.push('PXK ' + p.pxk + ' (' + (e && e.message || e) + ')'); }
         continue;
       }
@@ -941,13 +946,20 @@ $('bPdf').addEventListener('click', async () => {
         /* Sao chép nguyên trang (không giải nén nội dung: tránh lỗi PDF hoá đơn có luồng nén không chuẩn), rồi thu/phóng về A4 */
         const cp = await out.copyPages(src, src.getPageIndices());
         for (const pg of cp) {
-          const mb = pg.getMediaBox(), rot = ((pg.getRotation().angle % 360) + 360) % 360, sw = rot % 180 !== 0;
-          const visLand = sw ? mb.height > mb.width : mb.width > mb.height;
-          const [W, H] = (visLand !== sw) ? [A4[1], A4[0]] : A4;
-          const sc = Math.min(W / mb.width, H / mb.height);
-          pg.scaleContent(sc, sc);
-          pg.translateContent((W - mb.width * sc) / 2 - mb.x * sc, (H - mb.height * sc) / 2 - mb.y * sc);
-          pg.setMediaBox(0, 0, W, H); pg.setCropBox(0, 0, W, H);
+          /* Đưa mọi trang về A4 DỌC (595×842) để in 1 lần: trang ngang được xoay 90° (đầu trang quay sang trái), thu/phóng vừa khổ, giữ nguyên nội dung */
+          const mb = pg.getMediaBox(), r0 = ((pg.getRotation().angle % 360) + 360) % 360;
+          const vw = r0 % 180 ? mb.height : mb.width, vh = r0 % 180 ? mb.width : mb.height;
+          const th = (r0 + (vw > vh ? 270 : 0)) % 360;            /* góc xoay theo chiều kim đồng hồ áp lên nội dung gốc */
+          const w0 = mb.width, h0 = mb.height, bw = th % 180 ? h0 : w0, bh = th % 180 ? w0 : h0;
+          const M = {0:[1, 0, 0, 1, 0, 0], 90:[0, -1, 1, 0, 0, w0], 180:[-1, 0, 0, -1, w0, h0], 270:[0, 1, -1, 0, h0, 0]}[th];
+          const [W, H] = A4, sc = Math.min(W / bw, H / bh), tx = (W - bw * sc) / 2, ty = (H - bh * sc) / 2;
+          const [a, b, c, d, e, f] = M, e1 = a * -mb.x + c * -mb.y + e, f1 = b * -mb.x + d * -mb.y + f;
+          const cm = [a * sc, b * sc, c * sc, d * sc, e1 * sc + tx, f1 * sc + ty];
+          const pre = out.context.register(out.context.contentStream([PDFLib.pushGraphicsState(), PDFLib.concatTransformationMatrix(...cm)]));
+          const post = out.context.register(out.context.contentStream([PDFLib.popGraphicsState()]));
+          if (!pg.node.wrapContentStreams(pre, post)) { const C = PDFLib.PDFName.of('Contents'), cur = pg.node.get(C); pg.node.set(C, out.context.obj(cur ? [pre, cur, post] : [pre, post])); }
+          try { pg.node.delete(PDFLib.PDFName.of('Annots')); } catch (e) {}
+          pg.setRotation(PDFLib.degrees(0)); pg.setMediaBox(0, 0, W, H); pg.setCropBox(0, 0, W, H);
           try { pg.node.delete(PDFLib.PDFName.of('BleedBox')); pg.node.delete(PDFLib.PDFName.of('TrimBox')); pg.node.delete(PDFLib.PDFName.of('ArtBox')); } catch (e) {}
           out.addPage(pg); pages++;
         }
