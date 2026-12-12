@@ -32,7 +32,7 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 
 ## Yêu cầu riêng theo NCC (biến `CUSTOM` trong `index.html`)
 - **MUTOSI**: sheet "ĐMX", 1 bill = điểm bán + PO, gộp PDF PO + HĐ; ghi chú thêm "- Hoàn Chứng từ về cho Quí - 83281 Kho 2393".
-- **TARA**: sheet "DMX kho lẻ" (B Số đơn hàng, C PO, E Mã kho nhận, I Tên SP, J SL). Các dòng cùng mã kho nhận gộp 1 bill; Kho nhận = mã kho; người nhận QLST - 0326147986; Trọng lượng = KG/1 SP × tổng SL; ghi chú "PO: … - Tổng … - Sản phẩm … - Kho TT Phát cuối: …"; không có PDF.
+- **TARA**: sheet "DMX" (tên cũ "DMX kho lẻ" vẫn đọc được) (B Số đơn hàng, C PO, E Mã kho nhận, I Tên SP, J SL). Các dòng cùng mã kho nhận gộp 1 bill; Kho nhận = mã kho; người nhận QLST - 0326147986; Trọng lượng = KG/1 SP × tổng SL; ghi chú "PO: … - Tổng … - Sản phẩm … - Kho TT Phát cuối: …"; không có PDF.
 
 ## Cập nhật Tracking (mục 6)
 - Nạp file PDF chứng từ vận chuyển (tải từ Logistic; nhiều file hoặc .zip): trang đọc Mã bill TD, Ngày gửi, Mã kho nhận, PO, HĐ, TL, Hạn PO, Số kiện, địa chỉ; ghép với Excel Import cùng PO → **mỗi PO 1 dòng** Tracking 37 cột (bill gộp nhiều PO được tách ra) theo mẫu "THEO DÕI TRACKING KINH DOANH NGOÀI HCM".

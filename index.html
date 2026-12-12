@@ -316,11 +316,11 @@ const BASE = {mode:'po', pdf:true, sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg
   zipPO:'Partner_ManageOrder', zipHD:'Hoa_don_dien_tu', poName:'Tên Siêu thị_PO', hdName:'Ký hiệu Hoá đơn_Số Hoá đơn'};
 /* Yêu cầu riêng từng NCC (sheet "1.DATA - YÊU CẦU"):
    MUTOSI: 1 bill = điểm bán + PO; ghi chú thêm mục 2.15.5.
-   TARA: sheet "DMX kho lẻ" (B Số đơn hàng, C PO, E Mã kho nhận, I Tên SP, J SL); gộp các dòng cùng mã kho nhận thành 1 bill;
+   TARA: sheet "DMX" (trước 12/12/2026: "DMX kho lẻ"; B Số đơn hàng, C PO, E Mã kho nhận, I Tên SP, J SL); gộp các dòng cùng mã kho nhận thành 1 bill;
          người nhận "QLST" - 0326147986; Trọng lượng = KG nhập × tổng SL; không có PDF. */
 const CUSTOM = {
   MUTOSI: {noteTail:'- Hoàn Chứng từ về cho Quí - 83281 Kho 2393'},
-  TARA: {mode:'kho', pdf:false, sheet:'DMX kho lẻ', cols:{don:1, po:2, ma:4, sp:8, sl:9}, recv:{ten:'QLST', sdt:'0326147986'}, kgPerUnit:true, temBySl:true}  /* tạm thời: số tem = tổng sản phẩm */
+  TARA: {mode:'kho', pdf:false, sheet:'DMX', sheetAlt:['DMX kho lẻ'], cols:{don:1, po:2, ma:4, sp:8, sl:9}, recv:{ten:'QLST', sdt:'0326147986'}, kgPerUnit:true, temBySl:true}  /* tạm thời: số tem = tổng sản phẩm */
 };
 const byNorm = (o, n) => { const k = Object.keys(o).find(x => norm(x) === norm(n)); return k ? o[k] : undefined; };
 let PARTNERS = {};
@@ -441,7 +441,7 @@ const toNum = v => { const t = String(v ?? '').replace(/\s/g, '').replace(/\.(?=
 
 async function readExcel(file) {
   const wb = XLSX.read(await file.arrayBuffer(), {type:'array'});
-  const name = wb.SheetNames.find(n => norm(n) === norm(P.sheet)) || wb.SheetNames[0], c = P.cols;
+  const want = [P.sheet, ...(P.sheetAlt || [])].map(norm), name = want.map(w => wb.SheetNames.find(n => norm(n) === w)).find(Boolean) || wb.SheetNames[0], c = P.cols;
   const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, raw:false, defval:''});
   const rows = [];
   if (P.mode === 'kho') {
