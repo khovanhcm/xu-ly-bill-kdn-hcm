@@ -126,7 +126,7 @@ td input.s{width:58px}td input.miss{border-color:var(--bad);background:#fff1f2}
     <b>Số kiện · Trọng lượng · Kích thước</b>
     <div class="dimRow" id="boxRow" hidden>
       <span>Thùng chuẩn:</span>
-      <label>Dài (cm)<input id="xD" inputmode="decimal"></label><label>Rộng (cm)<input id="xR" inputmode="decimal"></label><label>Cao (cm)<input id="xC" inputmode="decimal"></label><label>SP / thùng<input id="xN" inputmode="decimal"></label>
+      <label>Dài (cm)<input id="xD" inputmode="decimal"></label><label>Rộng (cm)<input id="xR" inputmode="decimal"></label><label>Cao (cm)<input id="xC" inputmode="decimal"></label><label>SP / thùng<input id="xN" inputmode="decimal"></label><label>KG / thùng<input id="xK" inputmode="decimal"></label>
       <small id="boxNote" style="color:var(--muted)"></small>
     </div>
     <div class="dimRow">
@@ -326,12 +326,12 @@ const BASE = {mode:'po', pdf:true, sheet:'ĐMX', cols:{chuoi:0, diem:1, lh:3, tg
    TARA: sheet "DMX" (trước 12/12/2026: "DMX kho lẻ"; B Số đơn hàng, C PO, E Mã kho nhận, I Tên SP, J SL); gộp các dòng cùng mã kho nhận thành 1 bill;
          người nhận "QLST" - 0326147986; Trọng lượng = KG nhập × tổng SL; không có PDF. */
 const CUSTOM = {
-  MUTOSI: {noteTail:'- Hoàn Chứng từ về cho Quí - 83281 Kho 2393'},
+  MUTOSI: {noteTail:'- Hoàn Chứng từ về cho Quí - 83281 Kho 2393', box:[45, 37, 109, 1, 45], kienBySl:true},
   /* TITANI: sheet "PO" (A PO, E Sản phẩm, F SL, I Mã kho nhận, J Tên kho nhận); gộp theo mã kho nhận; PDF A4 theo Kho TT phát cuối,
      mỗi PO: Phiếu xuất kho x2 (sheet tên = PO trong file Excel PXK) -> PO (Tên Shop_PO_Ngày) -> Hoá đơn (PO - Số HĐ);
      Trọng lượng = tổng SL / 10 x 5,4; ghi chú PO - Số HĐ - Sản phẩm (mã cuối tên) - Tổng - Kho TT phát cuối - Hoàn chứng từ. */
   TITANI: {mode:'kho', pdf:true, pxk:true, sortKtt:true, hdByPo:true, noteKind:'titani', sheet:'PO', cols:{po:0, sp:4, sl:5, ma:8, ten:9},
-    recv:{ten:'QLST', sdt:'0326147986'}, kgFormula:sl => Math.round(sl / 10 * 5.4 * 100) / 100, box:[47, 30, 25, 10], noteTail:'- Hoàn Chứng từ về cho Quí - 83281 Kho 2393',
+    recv:{ten:'QLST', sdt:'0326147986'}, box:[47, 30, 25, 10, 5.4], noteTail:'- Hoàn Chứng từ về cho Quí - 83281 Kho 2393',
     zipPO:'Don_dat_hang', zipHD:'Hoá Đơn', poName:'Tên Shop_PO_Ngày tháng xuất', hdName:'PO - Số Hoá đơn'},
   TARA: {mode:'kho', pdf:false, sheet:'DMX', sheetAlt:['DMX kho lẻ'], cols:{don:1, po:2, ma:4, sp:8, sl:9}, recv:{ten:'QLST', sdt:'0326147986'}, kgPerUnit:true, temBySl:true}  /* tạm thời: số tem = tổng sản phẩm */
 };
@@ -378,7 +378,7 @@ function applyPartner(id) {
   $('ruleX').textContent = `Excel (${P.name}): đọc sheet "${P.sheet}" (không có thì sheet đầu). ${L(c.chuoi)} Chuỗi · ${L(c.diem)} Tên điểm bán · ${L(c.lh)} Liên hệ (used - Họ tên - SĐT) · ${L(c.tg)} Thời gian gửi · ${L(c.tinh)} Tỉnh · ${L(c.po)} PO · ${L(c.od)} Mã OD · ${L(c.hd)} Số HĐ · ${L(c.sl)} Số lượng. Dòng không có PO hoặc số lượng không phải số bị bỏ qua.`;
   if (P.mode === 'kho') { const nm = {don:'Số đơn hàng', po:'PO', ma:'Mã kho nhận', ten:'Tên kho nhận', sp:'Tên sản phẩm', sl:'Số lượng'};
     $('ruleX').textContent = `Excel (${P.name}): đọc sheet "${P.sheet}" (không có thì sheet đầu). ` + Object.keys(nm).filter(k => c[k] != null).map(k => L(c[k]) + ' ' + nm[k]).join(' · ')
-      + `. Các dòng cùng mã kho nhận gộp thành 1 bill. Người nhận ${P.recv.ten} - ${P.recv.sdt}. ` + (P.kgFormula ? 'Trọng lượng = tổng SL / 10 x 5,4 (tự tính).' : 'Trọng lượng bill = KG/SP x tổng SL.'); }
+      + `. Các dòng cùng mã kho nhận gộp thành 1 bill. Người nhận ${P.recv.ten} - ${P.recv.sdt}. ` + (P.box ? 'Trọng lượng, kích thước tự tính theo Thùng chuẩn.' : 'Trọng lượng bill = KG/SP x tổng SL.'); }
   ['rowP','rowH','bPdf','pdfMode'].forEach(id => $(id).hidden = !P.pdf);
   boxShow(); $('rowK').hidden = !P.pxk; $('pdfMode').hidden = !P.pdf || !!P.sortKtt; S.pxk = null; $('nK').textContent = 'Chưa chọn file .xlsx'; $('rowK').classList.remove('has');
   $('ruleP').hidden = !P.pdf;
@@ -542,7 +542,7 @@ function build() {
     const c = P.recv ? P.recv : splitContact(g.lh), o = old.get(g.key) || {};
     if (P.mode === 'kho') { g.po = g.pos.join(', '); const t = S.tuyen[g.ma0], r0 = S.rows.find(r => r.ma === g.ma0 && r.ten); g.diem = t ? g.ma0 + ' - ' + t[0] : (r0 ? g.ma0 + ' - ' + r0.ten : g.ma0); }
     const bx = boxDims(g.sl);
-    return {...g, ten:c.ten, sdt:c.sdt, ma:o.ma || g.ma0 || findKho(g.diem), kien:o.kien || '1', kg:P.kgFormula ? String(P.kgFormula(g.sl)) : (o.kg || ''), dai:bx ? bx[0] : o.dai || '', rong:bx ? bx[1] : o.rong || '', cao:bx ? bx[2] : o.cao || ''};
+    return {...g, ten:c.ten, sdt:c.sdt, ma:o.ma || g.ma0 || findKho(g.diem), kien:P.kienBySl ? String(g.sl) : o.kien || '1', kg:bx ? bx[3] : (o.kg || ''), dai:bx ? bx[0] : o.dai || '', rong:bx ? bx[1] : o.rong || '', cao:bx ? bx[2] : o.cao || ''};
   });
   /* TITANI: bảng, file Excel tạo bill, tem và PDF cùng 1 thứ tự: Kho TT phát cuối → mã kho nhận → PO */
   if (P.sortKtt) { S.groups.sort(cmpKtt); S.groups.forEach(g => { if (g.pos) { g.pos.sort(); g.po = g.pos.join(', '); } }); }
@@ -561,15 +561,17 @@ function note(g) {
 /* TITANI: kích thước tự tính để số khối = (Dài × Rộng × Cao thùng chuẩn) / 1.000.000 × (Tổng SP / SP mỗi thùng).
    Giữ Dài, Rộng của thùng; Cao = Cao thùng × số thùng (Tổng SP / SP mỗi thùng) */
 const BOXK = 'kdn2027_box_v1';
-function boxCfg() { if (!P.box) return null; let v = null; try { v = JSON.parse(localStorage.getItem(BOXK) || '{}')[P.name]; } catch (e) {} return (v && v.length === 4 && v.every(x => x > 0)) ? v : P.box; }
-function boxDims(sl) { const b = boxCfg(); if (!b || !(sl > 0)) return null; const r2 = x => String(Math.round(x * 100) / 100); return [r2(b[0]), r2(b[1]), r2(b[2] * sl / b[3])]; }
+function boxCfg() { if (!P.box) return null; let v = null; try { v = JSON.parse(localStorage.getItem(BOXK) || '{}')[P.name]; } catch (e) {} return (v && v.length === 5 && v.every(x => x > 0)) ? v : P.box; }
+/* trả về [Dài, Rộng, Cao, KG]: Cao và KG nhân theo số thùng = Tổng SP / SP mỗi thùng */
+function boxDims(sl) { const b = boxCfg(); if (!b || !(sl > 0)) return null; const r2 = x => String(Math.round(x * 100) / 100), n = sl / b[3]; return [r2(b[0]), r2(b[1]), r2(b[2] * n), r2(b[4] * n)]; }
 function boxShow() {
   $('boxRow').hidden = !P.box; if (!P.box) return; const b = boxCfg();
-  ['xD', 'xR', 'xC', 'xN'].forEach((id, i) => $(id).value = b[i]);
-  $('boxNote').textContent = `→ Dài ${b[0]} · Rộng ${b[1]} · Cao = ${b[2]} × (Tổng SP / ${b[3]}). Số khối = (${b[0]}×${b[1]}×${b[2]})/1.000.000 × (Tổng SP/${b[3]}) m³`;
+  ['xD', 'xR', 'xC', 'xN', 'xK'].forEach((id, i) => $(id).value = b[i]);
+  const nTh = b[3] === 1 ? 'Tổng SP' : `(Tổng SP / ${b[3]})`;
+  $('boxNote').textContent = `→ Dài ${b[0]} · Rộng ${b[1]} · Cao = ${b[2]} × ${nTh} · KG = ${b[4]} × ${nTh}` + (P.kienBySl ? ' · Số kiện = Tổng SP' : '') + `. Số khối = (${b[0]}×${b[1]}×${b[2]})/1.000.000 × ${nTh} m³`;
 }
-['xD', 'xR', 'xC', 'xN'].forEach(id => $(id).addEventListener('change', () => {
-  const v = ['xD', 'xR', 'xC', 'xN'].map(i => toNum($(i).value)); if (v.some(x => !(x > 0))) { boxShow(); return; }
+['xD', 'xR', 'xC', 'xN', 'xK'].forEach(id => $(id).addEventListener('change', () => {
+  const v = ['xD', 'xR', 'xC', 'xN', 'xK'].map(i => toNum($(i).value)); if (v.some(x => !(x > 0))) { boxShow(); return; }
   let all = {}; try { all = JSON.parse(localStorage.getItem(BOXK) || '{}'); } catch (e) {} all[P.name] = v; try { localStorage.setItem(BOXK, JSON.stringify(all)); } catch (e) {}
   boxShow(); if (S.rows.length) build();
 }));
