@@ -430,10 +430,18 @@ fetch('matinh.json').then(r => r.json()).then(d => {
   for (const w of d.w) { (MT.byT[w[2]] = MT.byT[w[2]] || []).push(w); }
   if (S.rows && S.rows.length) build();
 }).catch(() => {});
-window.KDN_dbg = () => ({MT, locate, S});
+/* Mã kho/shop → [mã phường/xã, mã tỉnh] (từ file Export danh sách shop) */
+let SHOP = {};
+fetch('shopmap.json').then(r => r.json()).then(d => { SHOP = d; if (S.rows && S.rows.length) build(); }).catch(() => {});
+function locateKho(ma, dc, tinh) {
+  const sm = SHOP[String(ma || '').replace(/^0+/, '')], a = locate(dc, tinh);
+  if (!sm) return a;
+  const px = sm[0] || a.px, tc = sm[1] || a.tinh, w = px ? MT.w.find(x => x[0] === px) : null;
+  return {px, tinh:tc, tenPx:w ? w[1] : a.tenPx, tenTinh:MT.t[tc] ? MT.t[tc][0] : a.tenTinh};
+}
 function tinhCode(txt) { if (!txt) return ''; const k = nNoPre(txt); if (MT.byName[k]) return MT.byName[k]; for (const nm in MT.byName) if (nm && (k.endsWith(' ' + nm) || k === nm)) return MT.byName[nm]; return ''; }
 /* Từ địa chỉ (ưu tiên phần "Nay là …"), tỉnh, tên điểm → mã phường/xã + mã tỉnh */
-function locate(dc, tinh, diem) {
+function locate(dc, tinh) {
   const out = {px:'', tinh:'', tenPx:'', tenTinh:''}; if (!MT.w.length) return out;
   let a = String(dc || '').normalize('NFC'); const nl = a.match(/nay là:?\s*([^)]+)/i); if (nl) a = nl[1];
   const segs = a.split(/[,;\n]/).map(x => x.trim()).filter(Boolean).filter(x => !/^việt nam$/i.test(x));
@@ -573,7 +581,7 @@ function build() {
   S.groups = [...map.values()].map(g => {
     const c = P.recv ? P.recv : splitContact(g.lh), o = old.get(g.key) || {};
     if (P.mode === 'kho') { g.po = g.pos.join(', '); const t = S.tuyen[g.ma0], r0 = S.rows.find(r => r.ma === g.ma0 && r.ten); g.diem = t ? g.ma0 + ' - ' + t[0] : (r0 ? g.ma0 + ' - ' + r0.ten : g.ma0); }
-    const bx = boxDims(g.sl), ma1 = o.ma || g.ma0 || findKho(g.diem), loc = locate(g.dc, g.tinh || (S.tuyen[ma1] || [])[3] || '', g.diem);
+    const bx = boxDims(g.sl), ma1 = o.ma || g.ma0 || findKho(g.diem), loc = locateKho(ma1, g.dc, g.tinh || (S.tuyen[ma1] || [])[3] || '');
     return {...g, mpx:loc.px, mtinh:loc.tinh, tenPx:loc.tenPx, tenTinh:loc.tenTinh, ten:c.ten, sdt:c.sdt, ma:ma1, kien:P.kienBySl ? String(g.sl) : o.kien || '1', kg:bx ? bx[3] : (o.kg || ''), dai:bx ? bx[0] : o.dai || '', rong:bx ? bx[1] : o.rong || '', cao:bx ? bx[2] : o.cao || ''};
   });
   /* TITANI: bảng, file Excel tạo bill, tem và PDF cùng 1 thứ tự: Kho TT phát cuối → mã kho nhận → PO */
