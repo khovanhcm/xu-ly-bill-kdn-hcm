@@ -546,7 +546,7 @@ async function readPdfs(files) {
     else if (/\.zip$/i.test(f.name)) await walkZip(await f.arrayBuffer(), '');
     else if (/\.pdf$/i.test(f.name)) out.push({name:f.name, path:f.name, get:async () => new Uint8Array(await f.arrayBuffer())});
   }
-  out.forEach(p => { const b = p.name.replace(/\.pdf$/i, ''); p.last = nz(an(b.split('_').pop())); p.full = an(b); p.n = norm(p.name); });
+  out.forEach(p => { const b = p.name.replace(/\.pdf$/i, ''); p.last = nz(an(b.split('_').pop())); p.full = an(b); p.n = norm(p.name); p.nums = (b.match(/\d+/g) || []).map(nz); });
   return out;
 }
 /* Tên file: PO "Tên siêu thị_PO", HĐ "Ký hiệu_Số HĐ" → so phần sau dấu _ cuối; không khớp thì tìm số trong cả tên */
@@ -555,6 +555,8 @@ const nz = s => /^\d+$/.test(s) ? (s.replace(/^0+/, '') || '0') : s;
 function matchPdf(list, num, extra) {
   const k = nz(an(num)); if (!k) return [];
   let hit = list.filter(p => p.last === k);
+  /* tên file kiểu khác: số HĐ là 1 cụm số bất kỳ trong tên (bỏ số 0 đầu) */
+  if (!hit.length && /^\d+$/.test(k)) hit = list.filter(p => (p.nums || []).includes(k));
   if (!hit.length && k.length >= 6) hit = list.filter(p => p.full.includes(an(num)) || p.full.includes(k));
   if (hit.length > 1 && extra) { const e = norm(extra); const h2 = hit.filter(p => p.n.includes(e)); if (h2.length) hit = h2; }
   return hit;
@@ -653,6 +655,9 @@ function render() {
   const mPx = G.filter(g => !g.mpx).length, mTi = G.filter(g => !g.mtinh).length; K.push([mPx, 'thiếu mã phường/xã', mPx]); K.push([mTi, 'thiếu mã tỉnh', mTi]);
   if (S.po.length) K.push([mPo, 'thiếu PDF PO', mPo]);
   if (P.pxk && S.pxk) K.push([mK, 'thiếu phiếu xuất kho', mK]); if (S.hd.length) K.push([mHd, 'thiếu PDF HĐ', mHd]);
+  /* Gợi ý khi không khớp hoá đơn: so số HĐ trong Excel với tên file */
+  if (S.hd.length && mHd && !P.hdByPo) { const need = [...new Set(G.flatMap(hdMissing))].slice(0, 6), have = S.hd.slice(0, 4).map(p => p.name);
+    K.push([`Cần HĐ: ${need.join(', ')}${need.length >= 6 ? '…' : ''}`, `File có: ${have.join(' · ')}${S.hd.length > 4 ? '…' : ''}`, 1]); }
   $('kpis').innerHTML = K.map(k => `<div class="kpi ${k[2] ? 'bad' : ''}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
   $('bXls').disabled = $('bTem').disabled = $('bFill').disabled = $('bAll').disabled = $('bTpl').disabled = false; $('bPdf').disabled = !(S.po.length || S.hd.length || S.pxk);
   runReady(); renderTem(); if (T.bills.length) tBuild();
