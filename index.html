@@ -804,7 +804,7 @@ function makeBill() {
   const thieu = S.groups.filter(g => DIMF.some(f => g[f] === '' || isNaN(toNum(g[f]))));
   if (thieu.length) { say(`Còn ${thieu.length} bill thiếu hoặc sai Số kiện / Trọng lượng / Kích thước (ô viền đỏ). Gán hoặc import ở mục "Số kiện · Trọng lượng · Kích thước".`, 'err'); return null; }
   const rows = S.groups.map(g => { const n = note(g), kg = P.kgPerUnit ? Math.round(toNum(g.kg) * g.sl * 1000) / 1000 : toNum(g.kg);
-    return [numOr(s.sUsed), s.sSdt, numOr(s.sMaKH), 561, P.mode === 'kho' ? numOr(g.ma) : g.diem, g.mpx ? numOr(g.mpx) : '', g.mtinh ? numOr(g.mtinh) : '', g.ten, g.sdt, toNum(g.kien), kg, toNum(g.dai), toNum(g.rong), toNum(g.cao), 105, 1, n, 1, 0, n, 5, numOr(s.sMaKH), s.sTenGui, '', '', g.po]; });
+    return [numOr(s.sUsed), s.sSdt, numOr(s.sMaKH), 561, g.ma ? numOr(g.ma) : g.diem, g.mpx ? numOr(g.mpx) : '', g.mtinh ? numOr(g.mtinh) : '', g.ten, g.sdt, toNum(g.kien), kg, toNum(g.dai), toNum(g.rong), toNum(g.cao), 105, 1, n, 1, 0, n, 5, numOr(s.sMaKH), s.sTenGui, '', '', g.po]; });
   const ws = XLSX.utils.aoa_to_sheet([HEAD, ...rows]);
   for (let r = 1; r <= rows.length; r++) for (const c of [1, 8]) { const a = XLSX.utils.encode_cell({r, c}); if (ws[a]) { ws[a].t = 's'; ws[a].v = String(ws[a].v); ws[a].z = '@'; } }
   ws['!cols'] = HEAD.map((h, i) => ({wch: [4, 19].includes(i) ? 40 : [16].includes(i) ? 60 : 14}));
