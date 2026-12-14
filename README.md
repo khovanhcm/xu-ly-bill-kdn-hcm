@@ -45,3 +45,6 @@ Trang chạy độc lập trên GitHub Pages (không cần Claude). Mọi file c
 - `tuyen.json`: từ Google Sheets "TUYẾN GNNB TGDĐ-ĐMX-AK-AVA", sheet "Tuyến Tổng hợp". Dạng `{"mã kho": [tên kho, KTT phụ trách, hình thức VC, tỉnh]}`.
 - Thư viện chạy offline trong `lib/` (SheetJS 0.18.5, JSZip 3.10.1, pdf-lib 1.17.1, html2canvas 1.4.1, qrcode-generator 1.4.4, pdf.js 3.11.174).
 - Mã khách hàng theo NCC (sheet "3. DANH SÁCH ĐỐI TÁC": Mã Nhà Cung cấp, Tên) nằm trong biến `NCC` ở `index.html`; Tên người gửi = "Mã - Tên".
+
+## Mã phường/xã & mã tỉnh thành
+Cột F, G của file Excel tạo bill lấy từ sheet "4. MÃ TỈNH" (lưu sẵn trong `matinh.json`): đọc địa chỉ kho nhận (ưu tiên phần "Nay là …"), tìm tỉnh rồi phường/xã trong tỉnh đó. Không có địa chỉ thì chỉ lấy mã tỉnh (cột Tỉnh hoặc tỉnh trong tuyến). Sheet 4 thay đổi thì cập nhật lại `matinh.json`.

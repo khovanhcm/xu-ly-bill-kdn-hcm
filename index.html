@@ -330,7 +330,7 @@ const CUSTOM = {
   /* TITANI: sheet "PO" (A PO, E Sản phẩm, F SL, I Mã kho nhận, J Tên kho nhận); gộp theo mã kho nhận; PDF A4 theo Kho TT phát cuối,
      mỗi PO: Phiếu xuất kho x2 (sheet tên = PO trong file Excel PXK) -> PO (Tên Shop_PO_Ngày) -> Hoá đơn (PO - Số HĐ);
      Trọng lượng = tổng SL / 10 x 5,4; ghi chú PO - Số HĐ - Sản phẩm (mã cuối tên) - Tổng - Kho TT phát cuối - Hoàn chứng từ. */
-  TITANI: {mode:'kho', pdf:true, pxk:true, sortKtt:true, hdByPo:true, noteKind:'titani', sheet:'PO', cols:{po:0, sp:4, sl:5, ma:8, ten:9},
+  TITANI: {mode:'kho', pdf:true, pxk:true, sortKtt:true, hdByPo:true, noteKind:'titani', sheet:'PO', cols:{po:0, sp:4, sl:5, ma:8, ten:9, dc:10},
     recv:{ten:'QLST', sdt:'0326147986'}, box:[47, 30, 25, 10, 5.4], noteTail:'- Hoàn Chứng từ về cho Quí - 83281 Kho 2393',
     zipPO:'Don_dat_hang', zipHD:'Hoá Đơn', poName:'Tên Shop_PO_Ngày tháng xuất', hdName:'PO - Số Hoá đơn'},
   TARA: {mode:'kho', pdf:false, sheet:'DMX', sheetAlt:['DMX kho lẻ'], cols:{don:1, po:2, ma:4, sp:8, sl:9}, recv:{ten:'QLST', sdt:'0326147986'}, kgPerUnit:true, temBySl:true}  /* tạm thời: số tem = tổng sản phẩm */
@@ -376,7 +376,7 @@ function applyPartner(id) {
   $('lP').textContent = `File nén ${P.zipPO} (PO)`;
   $('lH').textContent = `File nén ${P.zipHD} (Hoá đơn)`;
   $('ruleX').textContent = `Excel (${P.name}): đọc sheet "${P.sheet}" (không có thì sheet đầu). ${L(c.chuoi)} Chuỗi · ${L(c.diem)} Tên điểm bán · ${L(c.lh)} Liên hệ (used - Họ tên - SĐT) · ${L(c.tg)} Thời gian gửi · ${L(c.tinh)} Tỉnh · ${L(c.po)} PO · ${L(c.od)} Mã OD · ${L(c.hd)} Số HĐ · ${L(c.sl)} Số lượng. Dòng không có PO hoặc số lượng không phải số bị bỏ qua.`;
-  if (P.mode === 'kho') { const nm = {don:'Số đơn hàng', po:'PO', ma:'Mã kho nhận', ten:'Tên kho nhận', sp:'Tên sản phẩm', sl:'Số lượng'};
+  if (P.mode === 'kho') { const nm = {don:'Số đơn hàng', po:'PO', ma:'Mã kho nhận', ten:'Tên kho nhận', sp:'Tên sản phẩm', sl:'Số lượng', dc:'Địa chỉ (lấy mã phường/xã, mã tỉnh)'};
     $('ruleX').textContent = `Excel (${P.name}): đọc sheet "${P.sheet}" (không có thì sheet đầu). ` + Object.keys(nm).filter(k => c[k] != null).map(k => L(c[k]) + ' ' + nm[k]).join(' · ')
       + `. Các dòng cùng mã kho nhận gộp thành 1 bill. Người nhận ${P.recv.ten} - ${P.recv.sdt}. ` + (P.box ? 'Trọng lượng, kích thước tự tính theo Thùng chuẩn.' : 'Trọng lượng bill = KG/SP x tổng SL.'); }
   ['rowP','rowH','bPdf','pdfMode'].forEach(id => $(id).hidden = !P.pdf);
@@ -420,6 +420,37 @@ $('selP').addEventListener('change', () => { applyPartner($('selP').value); if (
 const set = () => Object.fromEntries(FIELDS.map(f => [f, $(f).value.trim()]));
 
 /* ---------- Dữ liệu tuyến ---------- */
+/* Mã phường/xã & mã tỉnh thành (sheet "4. MÃ TỈNH") */
+const MT = {t:{}, w:[], byT:{}, byName:{}};
+const nPlace = x => String(x || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+const nNoPre = x => nPlace(x).replace(/^(tỉnh|thành phố|tp\.?|t\.|phường|xã|đặc khu|thị trấn|p\.|x\.)\s*/, '').trim();
+fetch('matinh.json').then(r => r.json()).then(d => {
+  MT.t = d.t; MT.w = d.w;
+  for (const [code, [a, b]] of Object.entries(d.t)) for (const nm of [a, b]) if (nm) MT.byName[nNoPre(nm)] = code;
+  for (const w of d.w) { (MT.byT[w[2]] = MT.byT[w[2]] || []).push(w); }
+  if (S.rows && S.rows.length) build();
+}).catch(() => {});
+window.KDN_dbg = () => ({MT, locate, S});
+function tinhCode(txt) { if (!txt) return ''; const k = nNoPre(txt); if (MT.byName[k]) return MT.byName[k]; for (const nm in MT.byName) if (nm && (k.endsWith(' ' + nm) || k === nm)) return MT.byName[nm]; return ''; }
+/* Từ địa chỉ (ưu tiên phần "Nay là …"), tỉnh, tên điểm → mã phường/xã + mã tỉnh */
+function locate(dc, tinh, diem) {
+  const out = {px:'', tinh:'', tenPx:'', tenTinh:''}; if (!MT.w.length) return out;
+  let a = String(dc || '').normalize('NFC'); const nl = a.match(/nay là:?\s*([^)]+)/i); if (nl) a = nl[1];
+  const segs = a.split(/[,;\n]/).map(x => x.trim()).filter(Boolean).filter(x => !/^việt nam$/i.test(x));
+  let tc = '';
+  for (let i = segs.length - 1; i >= 0 && !tc; i--) tc = tinhCode(segs[i]);
+  if (!tc) tc = tinhCode(tinh);
+  if (tc) { out.tinh = tc; out.tenTinh = MT.t[tc][0]; }
+  const pool = tc ? (MT.byT[tc] || []) : MT.w;
+  for (let i = segs.length - 1; i >= 0; i--) {
+    if (!/^(phường|xã|đặc khu|thị trấn|p\.|x\.)/i.test(segs[i])) continue;
+    const full = nPlace(segs[i]), bare = nNoPre(segs[i]);
+    const cand = pool.filter(w => nNoPre(w[1]) === bare);
+    const w1 = pool.find(w => nPlace(w[1]) === full) || (cand.length === 1 ? cand[0] : null);
+    if (w1) { out.px = w1[0]; out.tenPx = w1[1]; if (!out.tinh) { out.tinh = w1[2]; out.tenTinh = MT.t[w1[2]][0]; } break; }
+  }
+  return out;
+}
 fetch('tuyen.json').then(r => r.json()).then(d => {
   S.tuyen = d;
   for (const [ma, v] of Object.entries(d)) {
@@ -465,7 +496,7 @@ async function readExcel(file) {
     aoa.forEach((r, i) => {
       const g = k => String(r[c[k]] ?? '').trim(), ma = g('ma').replace(/\.0+$/, ''), sl = toNum(r[c.sl]);
       if (!ma || !/\d/.test(ma) || isNaN(sl)) return;
-      rows.push({line:i + 1, diem:ma, ma, don:c.don != null ? g('don') : '', ten:c.ten != null ? g('ten') : '', po:g('po'), sp:g('sp'), sl, chuoi:'', lh:'', tg:'', tinh:'', od:'', hd:''});
+      rows.push({line:i + 1, diem:ma, ma, don:c.don != null ? g('don') : '', ten:c.ten != null ? g('ten') : '', dc:c.dc != null ? g('dc') : '', po:g('po'), sp:g('sp'), sl, chuoi:'', lh:'', tg:'', tinh:'', od:'', hd:''});
     });
     return {rows, sheet:name};
   }
@@ -529,7 +560,8 @@ function build() {
     if (f && r.tg !== f) continue;
     const key = P.mode === 'kho' ? r.ma : r.diem + '|' + r.po;
     let g = map.get(key);
-    if (!g) { g = {key, diem:r.diem, chuoi:r.chuoi, tinh:r.tinh, tg:r.tg, po:r.po, pos:[], don:[], sp:new Map(), hd:[], od:[], sl:0, lh:'', line:r.line, ma0:r.ma || ''}; map.set(key, g); }
+    if (!g) { g = {key, diem:r.diem, chuoi:r.chuoi, tinh:r.tinh, tg:r.tg, po:r.po, pos:[], don:[], sp:new Map(), hd:[], od:[], sl:0, lh:'', line:r.line, ma0:r.ma || '', dc:''}; map.set(key, g); }
+    if (!g.dc && r.dc) g.dc = r.dc;
     if (r.po && !g.pos.includes(r.po)) g.pos.push(r.po);
     if (r.don && !g.don.includes(r.don)) g.don.push(r.don);
     if (r.sp) g.sp.set(r.sp, (g.sp.get(r.sp) || 0) + r.sl);
@@ -541,8 +573,8 @@ function build() {
   S.groups = [...map.values()].map(g => {
     const c = P.recv ? P.recv : splitContact(g.lh), o = old.get(g.key) || {};
     if (P.mode === 'kho') { g.po = g.pos.join(', '); const t = S.tuyen[g.ma0], r0 = S.rows.find(r => r.ma === g.ma0 && r.ten); g.diem = t ? g.ma0 + ' - ' + t[0] : (r0 ? g.ma0 + ' - ' + r0.ten : g.ma0); }
-    const bx = boxDims(g.sl);
-    return {...g, ten:c.ten, sdt:c.sdt, ma:o.ma || g.ma0 || findKho(g.diem), kien:P.kienBySl ? String(g.sl) : o.kien || '1', kg:bx ? bx[3] : (o.kg || ''), dai:bx ? bx[0] : o.dai || '', rong:bx ? bx[1] : o.rong || '', cao:bx ? bx[2] : o.cao || ''};
+    const bx = boxDims(g.sl), ma1 = o.ma || g.ma0 || findKho(g.diem), loc = locate(g.dc, g.tinh || (S.tuyen[ma1] || [])[3] || '', g.diem);
+    return {...g, mpx:loc.px, mtinh:loc.tinh, tenPx:loc.tenPx, tenTinh:loc.tenTinh, ten:c.ten, sdt:c.sdt, ma:ma1, kien:P.kienBySl ? String(g.sl) : o.kien || '1', kg:bx ? bx[3] : (o.kg || ''), dai:bx ? bx[0] : o.dai || '', rong:bx ? bx[1] : o.rong || '', cao:bx ? bx[2] : o.cao || ''};
   });
   /* TITANI: bảng, file Excel tạo bill, tem và PDF cùng 1 thứ tự: Kho TT phát cuối → mã kho nhận → PO */
   if (P.sortKtt) { S.groups.sort(cmpKtt); S.groups.forEach(g => { if (g.pos) { g.pos.sort(); g.po = g.pos.join(', '); } }); }
@@ -599,7 +631,7 @@ function render() {
     const k = ktt(g.ma); if (!k) mKho++; if (!g.ten || !g.sdt) mPh++;
     const tagP = !S.po.length ? '<span class="tag warn">chưa nạp</span>' : po.length ? `<span class="tag ok">${po.length} file</span>` : '<span class="tag bad">thiếu</span>';
     const tagH = !S.hd.length ? '<span class="tag warn">chưa nạp</span>' : !hdMiss.length ? `<span class="tag ok">${hd.length} file</span>` : `<span class="tag bad">thiếu ${hdMiss.length}</span>`;
-    return `<tr><td class="n">${i + 1}</td><td>${esc(g.diem)}${P.mode === 'kho' ? '' : `<br><small style="color:var(--muted)">${esc(g.chuoi)} · ${esc(g.tinh)} · ${esc(g.tg)}</small>`}</td>
+    return `<tr><td class="n">${i + 1}</td><td>${esc(g.diem)}${P.mode === 'kho' ? '' : `<br><small style="color:var(--muted)">${esc(g.chuoi)} · ${esc(g.tinh)} · ${esc(g.tg)}</small>`}<br><small style="color:var(--muted)" title="Mã phường/xã · Mã tỉnh thành (sheet 4. MÃ TỈNH)">${g.mpx ? esc(g.mpx + ' ' + g.tenPx) : '<span class="tag warn">chưa có mã phường</span>'} · ${g.mtinh ? esc(g.mtinh + ' ' + g.tenTinh) : '<span class="tag warn">chưa có mã tỉnh</span>'}</small></td>
       <td><input data-i="${i}" value="${esc(g.ma)}" aria-label="Mã kho dòng ${i + 1}"></td><td>${k ? esc(k) : '<span class="tag bad">không có tuyến</span>'}</td>
       ${P.mode === 'kho' ? `<td>${esc(g.po)}${P.cols.don != null ? `<br><small style="color:var(--muted)">ĐH: ${esc(g.don.join(', ') || '—')}</small>` : ''}</td><td>${esc([...g.sp].map(([n, q]) => n + ' (' + q + ')').join(', '))}</td>` : `<td>${esc(g.po)}<br><small style="color:var(--muted)">OD: ${esc(g.od.join(', ') || '—')}</small></td><td>${esc(g.hd.join(', '))}</td>`}<td class="n">${g.sl.toLocaleString('vi-VN')}</td>
       <td>${esc(g.ten) || '<span class="tag bad">trống</span>'}<br><small>${esc(g.sdt) || '<span class="tag bad">không có SĐT</span>'}</small></td>
@@ -610,6 +642,7 @@ function render() {
   const sl = G.reduce((a, g) => a + g.sl, 0);
   const K = [[G.length, P.mode === 'kho' ? 'bill (gộp theo mã kho nhận)' : 'bill (điểm bán + PO)'], [sl.toLocaleString('vi-VN'), 'tổng sản phẩm'], [mKho, 'thiếu Kho TT', mKho], [mPh, 'thiếu tên/SĐT nhận', mPh]];
   const mDim = G.filter(g => DIMF.some(f => g[f] === '')).length; K.push([mDim, 'thiếu kiện/KG/kích thước', mDim]);
+  const mPx = G.filter(g => !g.mpx).length, mTi = G.filter(g => !g.mtinh).length; K.push([mPx, 'thiếu mã phường/xã', mPx]); K.push([mTi, 'thiếu mã tỉnh', mTi]);
   if (S.po.length) K.push([mPo, 'thiếu PDF PO', mPo]);
   if (P.pxk && S.pxk) K.push([mK, 'thiếu phiếu xuất kho', mK]); if (S.hd.length) K.push([mHd, 'thiếu PDF HĐ', mHd]);
   $('kpis').innerHTML = K.map(k => `<div class="kpi ${k[2] ? 'bad' : ''}"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
@@ -758,7 +791,7 @@ function makeBill() {
   const thieu = S.groups.filter(g => DIMF.some(f => g[f] === '' || isNaN(toNum(g[f]))));
   if (thieu.length) { say(`Còn ${thieu.length} bill thiếu hoặc sai Số kiện / Trọng lượng / Kích thước (ô viền đỏ). Gán hoặc import ở mục "Số kiện · Trọng lượng · Kích thước".`, 'err'); return null; }
   const rows = S.groups.map(g => { const n = note(g), kg = P.kgPerUnit ? Math.round(toNum(g.kg) * g.sl * 1000) / 1000 : toNum(g.kg);
-    return [numOr(s.sUsed), s.sSdt, numOr(s.sMaKH), 561, P.mode === 'kho' ? numOr(g.ma) : g.diem, '', '', g.ten, g.sdt, toNum(g.kien), kg, toNum(g.dai), toNum(g.rong), toNum(g.cao), 105, 1, n, 1, 0, n, 5, numOr(s.sMaKH), s.sTenGui, '', '', g.po]; });
+    return [numOr(s.sUsed), s.sSdt, numOr(s.sMaKH), 561, P.mode === 'kho' ? numOr(g.ma) : g.diem, g.mpx ? numOr(g.mpx) : '', g.mtinh ? numOr(g.mtinh) : '', g.ten, g.sdt, toNum(g.kien), kg, toNum(g.dai), toNum(g.rong), toNum(g.cao), 105, 1, n, 1, 0, n, 5, numOr(s.sMaKH), s.sTenGui, '', '', g.po]; });
   const ws = XLSX.utils.aoa_to_sheet([HEAD, ...rows]);
   for (let r = 1; r <= rows.length; r++) for (const c of [1, 8]) { const a = XLSX.utils.encode_cell({r, c}); if (ws[a]) { ws[a].t = 's'; ws[a].v = String(ws[a].v); ws[a].z = '@'; } }
   ws['!cols'] = HEAD.map((h, i) => ({wch: [4, 19].includes(i) ? 40 : [16].includes(i) ? 60 : 14}));
